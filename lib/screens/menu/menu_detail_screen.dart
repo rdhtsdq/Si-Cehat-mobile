@@ -5,10 +5,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_constants.dart';
 import '../../core/constants/colors.dart';
+import '../../core/constants/food_assets.dart';
 import '../../core/constants/typography.dart';
 import '../../data/models/recipe_model.dart';
 import '../../providers/app_providers.dart';
 import '../diary/food_diary_screen.dart';
+import '../market/mini_market_screen.dart';
 
 class MenuDetailScreen extends ConsumerStatefulWidget {
   final RecipeModel recipe;
@@ -388,9 +390,34 @@ class _MenuDetailScreenState extends ConsumerState<MenuDetailScreen> {
                 const SizedBox(height: 24),
 
                 // Bagian bawah: Bahan-bahan
-                Text(
-                  'Bahan-bahan (${_recipe.portion}):',
-                  style: AppTypography.titleCard.copyWith(fontSize: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Bahan-bahan (${_recipe.portion}):',
+                        style: AppTypography.titleCard.copyWith(fontSize: 16),
+                      ),
+                    ),
+                    if (FoodAssets.resolveIdsFromIngredients(
+                      _recipe.ingredients,
+                    ).isNotEmpty)
+                      TextButton.icon(
+                        onPressed: _addIngredientsToMiniMarket,
+                        icon: const Icon(
+                          Icons.storefront_outlined,
+                          size: 16,
+                          color: AppColors.primary,
+                        ),
+                        label: const Text(
+                          'Beli di Mini Market',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 10),
                 Container(
@@ -402,28 +429,46 @@ class _MenuDetailScreenState extends ConsumerState<MenuDetailScreen> {
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: _recipe.ingredients
-                        .map(
-                          (ing) => Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4.0),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  '\u2022 ',
+                    children: _recipe.ingredients.map((ing) {
+                      final matchedPath = FoodAssets.resolvePath(ing);
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 5.0),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            if (matchedPath != null) ...[
+                              Container(
+                                width: 26,
+                                height: 26,
+                                padding: const EdgeInsets.all(2),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primarySoft,
+                                  borderRadius: BorderRadius.circular(7),
+                                ),
+                                child: FoodAssetImage(
+                                  foodIdOrName: ing,
+                                  size: 22,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                            ] else
+                              const Padding(
+                                padding: EdgeInsets.only(right: 6),
+                                child: Text(
+                                  '\u2022',
                                   style: TextStyle(fontWeight: FontWeight.bold),
                                 ),
-                                Expanded(
-                                  child: Text(
-                                    ing,
-                                    style: AppTypography.bodyRegular,
-                                  ),
-                                ),
-                              ],
+                              ),
+                            Expanded(
+                              child: Text(
+                                ing,
+                                style: AppTypography.bodyRegular,
+                              ),
                             ),
-                          ),
-                        )
-                        .toList(),
+                          ],
+                        ),
+                      );
+                    }).toList(),
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -611,6 +656,34 @@ class _MenuDetailScreenState extends ConsumerState<MenuDetailScreen> {
     );
   }
 
+  Future<void> _addIngredientsToMiniMarket() async {
+    final market = ref.read(marketProvider);
+    if (!market.isLoaded) {
+      await market.load();
+    }
+    final res = await market.addRecipeIngredientsToCart(_recipe.ingredients);
+    if (!mounted) return;
+    if (res.addedCount == 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Bahan resep ini belum tersedia di katalog Mini Market.'),
+        ),
+      );
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '${res.addedCount} bahan resep ditambahkan ke keranjang Mini Market.',
+        ),
+        backgroundColor: AppColors.primary,
+      ),
+    );
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const MiniMarketScreen()),
+    );
+  }
+
   Widget _buildFallbackHeroContent() {
     return Center(
       child: Padding(
@@ -618,7 +691,11 @@ class _MenuDetailScreenState extends ConsumerState<MenuDetailScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(_recipe.iconEmoji, style: const TextStyle(fontSize: 64)),
+            FoodAssetImage(
+              foodIdOrName: _recipe.name,
+              size: 92,
+              fallbackEmoji: _recipe.iconEmoji,
+            ),
             const SizedBox(height: 8),
             Text(
               _recipe.name,

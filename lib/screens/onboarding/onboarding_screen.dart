@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/colors.dart';
 import '../../core/constants/typography.dart';
 import '../../core/theme/app_tokens.dart';
+import '../../core/widgets/app_brand_icon.dart';
 import '../../providers/app_providers.dart';
 import '../auth/login_screen.dart';
 
@@ -22,19 +23,7 @@ class OnboardingScreen extends ConsumerWidget {
           child: Column(
             children: [
               const Spacer(flex: 2),
-              Container(
-                width: 96,
-                height: 96,
-                decoration: const BoxDecoration(
-                  color: AppColors.veryLightGreen,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.favorite_rounded,
-                  size: 42,
-                  color: AppColors.primaryGreenDark,
-                ),
-              ),
+              const AppBrandIcon(size: 104),
               const SizedBox(height: AppSpacing.xl),
               Text(
                 'Jaga Anak,\nCegah Diabetes\nSejak Dini',

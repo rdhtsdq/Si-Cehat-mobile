@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/constants/app_icon_assets.dart';
 import '../../core/constants/colors.dart';
 import '../../core/constants/typography.dart';
 import '../../core/widgets/primary_button.dart';
@@ -28,6 +29,7 @@ class MotherProfileScreen extends ConsumerWidget {
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
+          tooltip: 'Kembali',
           icon: const Icon(
             Icons.chevron_left,
             size: 28,
@@ -78,19 +80,26 @@ class MotherProfileScreen extends ConsumerWidget {
                     Positioned(
                       bottom: 0,
                       right: 0,
-                      child: Material(
-                        color: AppColors.primaryGreen,
-                        shape: const CircleBorder(),
-                        elevation: 2,
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () => _showAvatarPicker(context, ref),
-                          child: const Padding(
-                            padding: EdgeInsets.all(8),
-                            child: Icon(
-                              Icons.camera_alt,
-                              size: 16,
-                              color: Colors.white,
+                      child: Semantics(
+                        button: true,
+                        label: 'Ganti foto profil ibu',
+                        child: Tooltip(
+                          message: 'Ganti foto profil ibu',
+                          child: Material(
+                            color: AppColors.primaryGreen,
+                            shape: const CircleBorder(),
+                            elevation: 2,
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () => _showAvatarPicker(context, ref),
+                              child: const Padding(
+                                padding: EdgeInsets.all(8),
+                                child: Icon(
+                                  Icons.camera_alt,
+                                  size: 16,
+                                  color: Colors.white,
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -180,16 +189,20 @@ class MotherProfileScreen extends ConsumerWidget {
       title: 'Pilih Foto Profil Ibu',
       presets: const [
         PhotoPickerPreset(
-          assetPath: 'assets/dashboard/hello.png',
+          assetPath: AppIconAssets.appIcon,
           label: 'Ibu Si Cehat',
         ),
         PhotoPickerPreset(
-          assetPath: 'assets/dashboard/consultation.png',
+          assetPath: AppIconAssets.consultation,
           label: 'Ibu Konsultasi',
         ),
         PhotoPickerPreset(
-          assetPath: 'assets/dashboard/screening.png',
+          assetPath: AppIconAssets.screening,
           label: 'Ibu Skrining',
+        ),
+        PhotoPickerPreset(
+          assetPath: AppIconAssets.recipes,
+          label: 'Ibu Gizi Sehat',
         ),
       ],
       onSelected: (assetOrBase64) async {

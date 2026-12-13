@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/colors.dart';
+import '../../core/constants/food_assets.dart';
 import '../../core/constants/typography.dart';
 import '../../data/models/recipe_model.dart';
 import '../../providers/app_providers.dart';
@@ -245,14 +246,16 @@ class _MenuCatalogScreenState extends ConsumerState<MenuCatalogScreen> {
                           width: 80,
                           height: 80,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Text(
-                            item.iconEmoji,
-                            style: const TextStyle(fontSize: 38),
+                          errorBuilder: (_, _, _) => FoodAssetImage(
+                            foodIdOrName: item.name,
+                            size: 64,
+                            fallbackEmoji: item.iconEmoji,
                           ),
                         )
-                      : Text(
-                          item.iconEmoji,
-                          style: const TextStyle(fontSize: 38),
+                      : FoodAssetImage(
+                          foodIdOrName: item.name,
+                          size: 64,
+                          fallbackEmoji: item.iconEmoji,
                         ),
                 ),
               ),

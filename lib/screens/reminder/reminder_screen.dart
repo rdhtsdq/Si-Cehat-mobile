@@ -313,11 +313,15 @@ class _ReminderScreenState extends ConsumerState<ReminderScreen> {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      item.repeatDays,
-                      style: AppTypography.bodySecondary.copyWith(
-                        fontSize: 11,
-                        color: AppColors.textSecondary,
+                    Flexible(
+                      child: Text(
+                        item.repeatDays,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.bodySecondary.copyWith(
+                          fontSize: 11,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                     ),
                   ],
@@ -325,9 +329,13 @@ class _ReminderScreenState extends ConsumerState<ReminderScreen> {
               ],
             ),
           ),
+          const SizedBox(width: 4),
 
           // Tombol Edit
           IconButton(
+            tooltip: 'Edit pengingat',
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
             icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.textSecondary),
             onPressed: () {
               showModalBottomSheet(

@@ -1,0 +1,137 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:si_cehat_mobile/core/constants/food_assets.dart';
+import 'package:si_cehat_mobile/core/database/seed_data.dart';
+import 'package:si_cehat_mobile/data/local_market_catalog.dart';
+import 'package:si_cehat_mobile/providers/market_provider.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  test('every catalog product resolves to a bundled food asset', () {
+    expect(FoodAssets.byId.length, 28);
+    for (final product in localMarketCatalog) {
+      final resolved = FoodAssets.resolvePath(product.id);
+      expect(resolved, isNotNull, reason: 'Missing asset for ${product.id}');
+    }
+    expect(FoodAssets.resolvePath('Sayur Asem'), FoodAssets.byId['corn']);
+    expect(FoodAssets.resolvePath('Pepes Ikan'), FoodAssets.byId['fish']);
+    expect(FoodAssets.resolvePath('Pisang Barangan'), FoodAssets.byId['banana']);
+    expect(FoodAssets.resolveId('Sawi Hijau'), 'greens');
+    expect(FoodAssets.resolveId('Sawi Putih'), 'cabbage');
+    expect(FoodAssets.resolveId('Ikan Kembung Bakar'), 'fish');
+
+    final ingredientIds = FoodAssets.resolveIdsFromIngredients([
+      'Ikan nila/kembung 1 ekor segar',
+      'Tomat 1 buah diiris',
+      'Bawang putih 2 siung',
+      'Tomat ceri tambahan',
+    ]);
+    expect(ingredientIds, ['fish', 'tomato', 'garlic']);
+  });
+
+  test('cart operations, filtering, and budget calculation work', () async {
+    final provider = MarketProvider();
+    await provider.load();
+
+    expect(provider.budgetLimit, MarketProvider.defaultBudget);
+    expect(provider.cartItemCount, 0);
+
+    await provider.addToCart('carrot'); // 4000
+    await provider.addToCart('carrot'); // 4000
+    await provider.addToCart('egg'); // 26000
+
+    expect(provider.cartItemCount, 3);
+    expect(provider.cartTotal, 34000);
+    expect(provider.budgetRemaining, 116000);
+    expect(provider.isOverBudget, isFalse);
+
+    await provider.decrementFromCart('carrot');
+    expect(provider.quantityOf('carrot'), 1);
+    expect(provider.cartTotal, 30000);
+
+    provider.setCategory('Buah');
+    expect(provider.filteredProducts.every((p) => p.category == 'Buah'), isTrue);
+
+    provider.setCategory('Semua');
+    provider.setSearchQuery('tempe');
+    expect(provider.filteredProducts.length, 1);
+    expect(provider.filteredProducts.first.id, 'tempe');
+  });
+
+  test('checkout persists orders and moves items into Dapur Saya pantry', () async {
+    final provider = MarketProvider();
+    await provider.load();
+
+    await provider.setBudget(20000);
+    await provider.addToCart('chicken'); // 32000
+
+    expect(provider.isOverBudget, isTrue);
+    final blocked = await provider.checkout();
+    expect(blocked.ok, isFalse);
+    expect(provider.history, isEmpty);
+    expect(provider.pantryEntries, isEmpty);
+
+    await provider.setBudget(100000);
+    final success = await provider.checkout();
+    expect(success.ok, isTrue);
+    expect(provider.cartItemCount, 0);
+    expect(provider.history.length, 1);
+    expect(provider.history.first.totalPrice, 32000);
+    expect(provider.pantryQuantityOf('chicken'), 1);
+
+    // Reload into a fresh provider instance to verify SharedPreferences persistence.
+    final reloaded = MarketProvider();
+    await reloaded.load();
+    expect(reloaded.budgetLimit, 100000);
+    expect(reloaded.history.length, 1);
+    expect(reloaded.history.first.items.first.productId, 'chicken');
+    expect(reloaded.pantryQuantityOf('chicken'), 1);
+
+    // Reorder from history refills the cart.
+    final reordered = await reloaded.reorderOrder(reloaded.history.first);
+    expect(reordered, 1);
+    expect(reloaded.quantityOf('chicken'), 1);
+  });
+
+  test('bundles, recipe ingredient import, and pantry recipe matching work', () async {
+    final provider = MarketProvider();
+    await provider.load();
+
+    // Apply a curated preset bundle.
+    final bundle = provider.bundlePresets.first;
+    final addedBundle = await provider.applyBundle(bundle);
+    expect(addedBundle, bundle.productIds.length);
+    expect(provider.cartItemCount, bundle.productIds.length);
+
+    await provider.clearCart();
+
+    // Add ingredients from SeedData Pepes Ikan recipe.
+    final pepesIkan = SeedData.initialRecipes.firstWhere(
+      (r) => r.id == 'rec_pepes_ikan',
+    );
+    final imported = await provider.addRecipeIngredientsToCart(
+      pepesIkan.ingredients,
+    );
+    expect(imported.addedCount, greaterThan(0));
+    expect(imported.matchedIds, contains('fish'));
+
+    // Stock pantry with fish and tomato, verify recipe recommendation ranks Pepes Ikan.
+    await provider.addToPantry('fish');
+    await provider.addToPantry('tomato');
+    await provider.addToPantry('onion');
+
+    final matches = provider.matchRecipes(SeedData.initialRecipes);
+    expect(matches, isNotEmpty);
+    expect(matches.any((m) => m.recipe.id == 'rec_pepes_ikan'), isTrue);
+
+    await provider.decrementFromPantry('tomato');
+    expect(provider.pantryQuantityOf('tomato'), 0);
+    await provider.clearPantry();
+    expect(provider.pantryEntries, isEmpty);
+  });
+}

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/constants/colors.dart';
+import '../../core/constants/food_assets.dart';
 import '../../data/models/nutrition_model.dart';
 import '../../providers/app_providers.dart';
 
@@ -260,9 +261,19 @@ class _PhotoResultSheetState extends State<PhotoResultSheet> {
               (item) => ListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(
-                  Icons.restaurant_rounded,
-                  color: AppColors.primary,
+                leading: Container(
+                  width: 40,
+                  height: 40,
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: FoodAssetImage(
+                    foodIdOrName: item.foodName,
+                    size: 30,
+                    fallbackIcon: Icons.restaurant_rounded,
+                  ),
                 ),
                 title: Text(
                   item.foodName,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/constants/app_icon_assets.dart';
 import '../../core/constants/colors.dart';
 import '../../core/constants/typography.dart';
 import '../../data/models/notification_model.dart';
@@ -91,13 +92,16 @@ class NotificationCenterScreen extends ConsumerWidget {
   ) {
     IconData iconData = Icons.notifications;
     Color iconColor = AppColors.primaryGreen;
+    String iconAsset = AppIconAssets.appIcon;
 
     if (item.type == 'CONSULTATION') {
       iconData = Icons.medical_services_outlined;
       iconColor = const Color(0xFF0284C7);
+      iconAsset = AppIconAssets.consultation;
     } else if (item.type == 'REMINDER') {
       iconData = Icons.alarm;
       iconColor = const Color(0xFFF59E0B);
+      iconAsset = AppIconAssets.reminder;
     }
 
     final timeStr =
@@ -144,10 +148,24 @@ class NotificationCenterScreen extends ConsumerWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CircleAvatar(
-                  radius: 20,
-                  backgroundColor: iconColor.withValues(alpha: 0.12),
-                  child: Icon(iconData, color: iconColor, size: 20),
+                Container(
+                  width: 42,
+                  height: 42,
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: iconColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.asset(
+                      iconAsset,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.high,
+                      errorBuilder: (_, _, _) =>
+                          Icon(iconData, color: iconColor, size: 20),
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(

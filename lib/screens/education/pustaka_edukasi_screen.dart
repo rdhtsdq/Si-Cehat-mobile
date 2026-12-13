@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/colors.dart';
+import '../../core/constants/food_assets.dart';
 import '../../core/constants/typography.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../data/models/education_model.dart';
@@ -269,15 +270,16 @@ class _PustakaEdukasiScreenState extends ConsumerState<PustakaEdukasiScreen> {
                 Container(
                   width: 48,
                   height: 48,
+                  padding: const EdgeInsets.all(6),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: AppColors.veryLightGreen,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
-                    Icons.article_outlined,
-                    color: AppColors.primaryGreenDark,
-                    size: 26,
+                  child: FoodAssetImage(
+                    foodIdOrName: '${item.title} ${item.summary}',
+                    size: 36,
+                    fallbackIcon: Icons.article_outlined,
                   ),
                 ),
                 const SizedBox(width: 12),

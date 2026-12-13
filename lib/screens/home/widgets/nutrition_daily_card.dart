@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../../core/constants/app_icon_assets.dart';
 import '../../../core/constants/colors.dart';
 import '../../../core/constants/typography.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -77,7 +78,8 @@ class _NutritionDailyCardState extends ConsumerState<NutritionDailyCard> {
               children: [
                 const IconChip(
                   icon: Icons.restaurant_rounded,
-                  size: 36,
+                  assetPath: AppIconAssets.recipes,
+                  size: 40,
                   background: AppColors.chipPeachBg,
                   foreground: AppColors.chipPeachFg,
                 ),

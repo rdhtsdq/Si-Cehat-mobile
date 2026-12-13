@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../core/constants/colors.dart';
+import '../../core/constants/food_assets.dart';
 import '../../core/constants/typography.dart';
 import '../../data/models/nutrition_model.dart';
 import '../../providers/app_providers.dart';
@@ -476,6 +477,7 @@ class _NutritionCalculatorScreenState
                   );
                 },
                 displayStringForOption: (food) => food.name,
+                optionsViewBuilder: _foodOptionsViewBuilder,
                 onSelected: (food) {
                   setState(() {
                     _quickFood = food;
@@ -623,8 +625,21 @@ class _NutritionCalculatorScreenState
         children: [
           Row(
             children: [
-              _categoryIcon(food.category, size: 28),
-              const SizedBox(width: 8),
+              Container(
+                width: 44,
+                height: 44,
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: FoodAssetImage(
+                  foodIdOrName: food.name,
+                  size: 34,
+                  fallbackIcon: _categoryIconData(food.category),
+                ),
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -692,6 +707,7 @@ class _NutritionCalculatorScreenState
                   );
                 },
                 displayStringForOption: (food) => food.name,
+                optionsViewBuilder: _foodOptionsViewBuilder,
                 onSelected: (food) {
                   _batchSearchController.text = food.name;
                 },
@@ -1135,33 +1151,81 @@ class _NutritionCalculatorScreenState
     );
   }
 
-  Widget _categoryIcon(String category, {double size = 20}) {
-    IconData icon;
-    Color color;
+  Widget _foodOptionsViewBuilder(
+    BuildContext context,
+    AutocompleteOnSelected<FoodItem> onSelected,
+    Iterable<FoodItem> options,
+  ) {
+    return Align(
+      alignment: Alignment.topLeft,
+      child: Material(
+        elevation: 4,
+        borderRadius: BorderRadius.circular(12),
+        color: Colors.white,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 240, maxWidth: 340),
+          child: ListView.separated(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            shrinkWrap: true,
+            itemCount: options.length,
+            separatorBuilder: (_, _) => const Divider(height: 1),
+            itemBuilder: (context, index) {
+              final food = options.elementAt(index);
+              return ListTile(
+                dense: true,
+                leading: Container(
+                  width: 34,
+                  height: 34,
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: FoodAssetImage(
+                    foodIdOrName: food.name,
+                    size: 26,
+                    fallbackIcon: _categoryIconData(food.category),
+                  ),
+                ),
+                title: Text(
+                  food.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                subtitle: Text(
+                  '${food.per100g.caloriesKkal} kkal / 100 g',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+                onTap: () => onSelected(food),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  IconData _categoryIconData(String category) {
     switch (category) {
       case 'lauk_pauk':
-        icon = Icons.set_meal_rounded;
-        color = const Color(0xFFB45309);
-        break;
+        return Icons.set_meal_rounded;
       case 'sayuran':
-        icon = Icons.eco_rounded;
-        color = AppColors.primaryGreen;
-        break;
+        return Icons.eco_rounded;
       case 'buah':
-        icon = Icons.apple_rounded;
-        color = const Color(0xFFDC2626);
-        break;
+        return Icons.apple_rounded;
       case 'minuman_camilan':
-        icon = Icons.local_cafe_rounded;
-        color = const Color(0xFF7C3AED);
-        break;
+        return Icons.local_cafe_rounded;
       case 'makanan_pokok':
       default:
-        icon = Icons.rice_bowl_rounded;
-        color = const Color(0xFFCA8A04);
-        break;
+        return Icons.rice_bowl_rounded;
     }
-    return Icon(icon, size: size, color: color);
   }
 
   InputDecoration _decoration(String hint) {
@@ -1224,6 +1288,20 @@ class _DraftRowState extends State<_DraftRow> {
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: [
+          Container(
+            width: 36,
+            height: 36,
+            margin: const EdgeInsets.only(right: 10),
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: FoodAssetImage(
+              foodIdOrName: widget.item.food.name,
+              size: 28,
+            ),
+          ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

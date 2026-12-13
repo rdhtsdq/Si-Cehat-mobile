@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/constants/app_icon_assets.dart';
 import '../../core/constants/colors.dart';
 import '../../core/constants/typography.dart';
 import '../../core/theme/app_tokens.dart';
+import '../../core/widgets/app_brand_icon.dart';
 import '../../core/widgets/avatar_image.dart';
 import '../../core/widgets/section_header.dart';
 import '../../providers/app_providers.dart';
@@ -33,15 +35,18 @@ class ProfileSelectScreen extends ConsumerWidget {
             AppHeader(
               title: 'Profil Saya',
               subtitle: 'Kelola data ibu dan anak dalam satu tempat',
-              illustration: Container(
-                decoration: BoxDecoration(
-                  color: AppColors.onPrimary.withValues(alpha: 0.14),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.family_restroom_rounded,
-                  size: 38,
-                  color: AppColors.onPrimary,
+              illustration: Center(
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: AppColors.onPrimary.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const AppBrandIcon(
+                    size: 60,
+                    borderRadius: 16,
+                    showShadow: false,
+                  ),
                 ),
               ),
             ),
@@ -166,6 +171,8 @@ class ProfileSelectScreen extends ConsumerWidget {
                     children: [
                       AppListTile(
                         icon: Icons.person_outline_rounded,
+                        iconAssetPath:
+                            AppIconAssets.mother ?? AppIconAssets.appIcon,
                         iconBackground: AppColors.chipPeachBg,
                         iconForeground: AppColors.chipPeachFg,
                         title: 'Profil Ibu',
@@ -175,6 +182,8 @@ class ProfileSelectScreen extends ConsumerWidget {
                       ),
                       AppListTile(
                         icon: Icons.sentiment_satisfied_alt_rounded,
+                        iconAssetPath:
+                            AppIconAssets.child ?? AppIconAssets.weight,
                         iconBackground: AppColors.chipTealBg,
                         iconForeground: AppColors.chipTealFg,
                         title: 'Profil Anak',
@@ -191,11 +200,14 @@ class ProfileSelectScreen extends ConsumerWidget {
                     children: [
                       AppListTile(
                         icon: Icons.group_add_outlined,
+                        iconAssetPath: AppIconAssets.community,
                         title: 'Ganti / Tambah Anak',
                         onTap: () => _openChildManage(context),
                       ),
                       AppListTile(
                         icon: Icons.shield_outlined,
+                        iconAssetPath:
+                            AppIconAssets.privacy ?? AppIconAssets.screening,
                         title: 'Informasi Privasi & Data',
                         onTap: () => showModalBottomSheet(
                           context: context,
@@ -213,9 +225,20 @@ class ProfileSelectScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   Center(
-                    child: Text(
-                      'Si Cehat v1.0.0',
-                      style: AppTypography.micro,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const AppBrandIcon(
+                          size: 20,
+                          borderRadius: 5,
+                          showShadow: false,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Si Cehat v1.0.0',
+                          style: AppTypography.micro,
+                        ),
+                      ],
                     ),
                   ),
                 ],

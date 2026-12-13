@@ -1,11 +1,25 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../constants/colors.dart';
+import '../utils/video_source_resolver.dart';
+import 'embedded_video_platform_stub.dart'
+    if (dart.library.js_interop) 'embedded_video_platform_web.dart';
 
+/// Multi-source embedded education video player.
+///
+/// Supports YouTube, direct video URLs (`.mp4`, `.webm`, `.ogg`, `.mov`,
+/// `.m4v`, `.m3u8`, relative backend `/uploads/...` paths), Vimeo, Google
+/// Drive, Dailymotion, Loom, and generic HTTP(S) video/embed URLs on both
+/// mobile (via `webview_flutter`) and Flutter Web (via native HTML5 `<video>`
+/// or `<iframe>`).
 class YouTubeEmbeddedPlayer extends StatefulWidget {
   final String videoUrl;
   final String? videoId;
+  final String? mediaType;
   final String? title;
   final String? fallbackThumbnail;
   final bool startPlaying;
@@ -15,6 +29,7 @@ class YouTubeEmbeddedPlayer extends StatefulWidget {
     super.key,
     required this.videoUrl,
     this.videoId,
+    this.mediaType,
     this.title,
     this.fallbackThumbnail,
     this.startPlaying = false,
@@ -26,46 +41,22 @@ class YouTubeEmbeddedPlayer extends StatefulWidget {
 }
 
 class _YouTubeEmbeddedPlayerState extends State<YouTubeEmbeddedPlayer> {
+  static int _webViewCounter = 0;
+
   WebViewController? _webViewController;
+  String? _webElementViewId;
+  Timer? _webLoadFallbackTimer;
   bool _isPlaying = false;
   bool _isLoading = true;
   bool _hasError = false;
   String? _errorMessage;
 
-  String? get _resolvedVideoId {
-    if (widget.videoId != null && widget.videoId!.isNotEmpty) {
-      return widget.videoId;
-    }
-    return _extractYouTubeId(widget.videoUrl);
-  }
-
-  static String? _extractYouTubeId(String? url) {
-    if (url == null || url.trim().isEmpty) return null;
-    final clean = url.trim();
-
-    if (RegExp(r'^[a-zA-Z0-9_-]{11}$').hasMatch(clean)) {
-      return clean;
-    }
-
-    final regExp = RegExp(
-      r'(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|v\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})',
-      caseSensitive: false,
-    );
-    final match = regExp.firstMatch(clean);
-    if (match != null && match.groupCount >= 1) {
-      return match.group(1);
-    }
-
-    try {
-      final uri = Uri.tryParse(clean);
-      if (uri != null && uri.queryParameters.containsKey('v')) {
-        final v = uri.queryParameters['v'];
-        if (v != null && v.length == 11) return v;
-      }
-    } catch (_) {}
-
-    return null;
-  }
+  ResolvedVideoSource get _source => VideoSourceResolver.resolve(
+        videoUrl: widget.videoUrl,
+        explicitYouTubeId: widget.videoId,
+        mediaType: widget.mediaType,
+        fallbackThumbnail: widget.fallbackThumbnail,
+      );
 
   @override
   void initState() {
@@ -75,49 +66,59 @@ class _YouTubeEmbeddedPlayerState extends State<YouTubeEmbeddedPlayer> {
     }
   }
 
+  @override
+  void didUpdateWidget(covariant YouTubeEmbeddedPlayer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.videoUrl != widget.videoUrl ||
+        oldWidget.videoId != widget.videoId ||
+        oldWidget.mediaType != widget.mediaType) {
+      _stopEmbeddedPlayer();
+    }
+  }
+
+  @override
+  void dispose() {
+    _webLoadFallbackTimer?.cancel();
+    super.dispose();
+  }
+
   void _startEmbeddedPlayer() {
-    final vId = _resolvedVideoId;
-    if (vId == null) {
+    final source = _source;
+    if (!source.isValid) {
       setState(() {
         _hasError = true;
-        _errorMessage = 'Tautan video YouTube tidak valid.';
+        _isPlaying = false;
+        _isLoading = false;
+        _errorMessage = 'Tautan video tidak valid atau belum tersedia.';
       });
       return;
     }
 
+    _webLoadFallbackTimer?.cancel();
     setState(() {
       _isPlaying = true;
       _isLoading = true;
       _hasError = false;
+      _errorMessage = null;
     });
 
     widget.onPlaybackStarted?.call();
 
-    try {
-      final embedHtml =
-          '''
-<!DOCTYPE html>
-<html>
-<head>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; background-color: #000; }
-    html, body { width: 100%; height: 100%; overflow: hidden; display: flex; justify-content: center; align-items: center; }
-    iframe { width: 100%; height: 100%; border: none; }
-  </style>
-</head>
-<body>
-  <iframe 
-    src="https://www.youtube-nocookie.com/embed/$vId?autoplay=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1" 
-    frameborder="0" 
-    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
-    allowfullscreen>
-  </iframe>
-</body>
-</html>
-''';
+    if (kIsWeb) {
+      _webElementViewId =
+          'sicehat-edu-video-${++_webViewCounter}-${source.kind.name}';
+      // Some cross-origin iframes take a moment or don't propagate load events;
+      // hide the loading overlay shortly so the native player stays interactive.
+      _webLoadFallbackTimer = Timer(const Duration(seconds: 2), () {
+        if (mounted && _isLoading) {
+          setState(() => _isLoading = false);
+        }
+      });
+      return;
+    }
 
-      _webViewController = WebViewController()
+    try {
+      final controller = WebViewController()
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
         ..setBackgroundColor(Colors.black)
         ..setNavigationDelegate(
@@ -130,26 +131,76 @@ class _YouTubeEmbeddedPlayerState extends State<YouTubeEmbeddedPlayer> {
             },
             onWebResourceError: (error) {
               debugPrint(
-                '[YouTubePlayer] WebResourceError: ${error.description}',
+                '[EduVideoPlayer] WebResourceError: ${error.description}',
               );
-              if (mounted) {
-                // If main frame error
-                if (error.isForMainFrame ?? true) {
-                  setState(() {
-                    _isLoading = false;
-                    _hasError = true;
-                    _errorMessage =
-                        'Gagal memuat pemutar video (${error.description}).';
-                  });
-                }
+              if (mounted && (error.isForMainFrame ?? true)) {
+                setState(() {
+                  _isLoading = false;
+                  _hasError = true;
+                  _errorMessage =
+                      'Gagal memuat pemutar video (${error.description}).';
+                });
               }
             },
           ),
-        )
-        ..loadHtmlString(
-          embedHtml,
-          baseUrl: 'https://www.youtube-nocookie.com',
         );
+
+      if (source.isDirectVideo) {
+        final escapedUrl = const HtmlEscape().convert(source.playbackUrl);
+        final escapedPoster = source.thumbnailUrl != null &&
+                source.thumbnailUrl!.isNotEmpty
+            ? ' poster="${const HtmlEscape().convert(source.thumbnailUrl!)}"'
+            : '';
+        final videoHtml = '''
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; background-color: #000; }
+    html, body { width: 100%; height: 100%; overflow: hidden; display: flex; justify-content: center; align-items: center; }
+    video { width: 100%; height: 100%; object-fit: contain; background-color: #000; }
+  </style>
+</head>
+<body>
+  <video src="$escapedUrl"$escapedPoster controls autoplay playsinline preload="metadata"></video>
+</body>
+</html>
+''';
+        final origin = _originForUrl(source.playbackUrl);
+        controller.loadHtmlString(videoHtml, baseUrl: origin);
+      } else if (source.kind == VideoSourceKind.webEmbed) {
+        controller.loadRequest(Uri.parse(source.playbackUrl));
+      } else {
+        final escapedEmbed = const HtmlEscape().convert(source.playbackUrl);
+        final embedHtml = '''
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; background-color: #000; }
+    html, body { width: 100%; height: 100%; overflow: hidden; display: flex; justify-content: center; align-items: center; }
+    iframe { width: 100%; height: 100%; border: none; }
+  </style>
+</head>
+<body>
+  <iframe
+    src="$escapedEmbed"
+    frameborder="0"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+    allowfullscreen>
+  </iframe>
+</body>
+</html>
+''';
+        controller.loadHtmlString(
+          embedHtml,
+          baseUrl: _originForUrl(source.playbackUrl),
+        );
+      }
+
+      _webViewController = controller;
     } catch (e) {
       setState(() {
         _hasError = true;
@@ -159,28 +210,40 @@ class _YouTubeEmbeddedPlayerState extends State<YouTubeEmbeddedPlayer> {
     }
   }
 
+  String? _originForUrl(String url) {
+    final uri = Uri.tryParse(url);
+    if (uri == null || !uri.hasScheme || !uri.hasAuthority) return null;
+    final port = uri.hasPort ? ':${uri.port}' : '';
+    return '${uri.scheme}://${uri.host}$port';
+  }
+
   void _stopEmbeddedPlayer() {
+    _webLoadFallbackTimer?.cancel();
     setState(() {
       _isPlaying = false;
       _isLoading = false;
       _hasError = false;
       _webViewController = null;
+      _webElementViewId = null;
     });
   }
 
-  Future<void> _openExternalYouTube() async {
-    final vId = _resolvedVideoId;
-    final targetUrl = vId != null
-        ? 'https://www.youtube.com/watch?v=$vId'
-        : widget.videoUrl;
+  Future<void> _openExternalVideo() async {
+    final source = _source;
+    final targetUrl =
+        source.externalUrl.isNotEmpty ? source.externalUrl : widget.videoUrl;
     final uri = Uri.tryParse(targetUrl);
     if (uri != null && await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } else {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Tidak dapat membuka aplikasi YouTube.'),
+          SnackBar(
+            content: Text(
+              source.isYouTube
+                  ? 'Tidak dapat membuka aplikasi YouTube.'
+                  : 'Tidak dapat membuka tautan video.',
+            ),
           ),
         );
       }
@@ -189,10 +252,36 @@ class _YouTubeEmbeddedPlayerState extends State<YouTubeEmbeddedPlayer> {
 
   @override
   Widget build(BuildContext context) {
-    final vId = _resolvedVideoId;
-    final thumbnailUrl = vId != null
-        ? 'https://img.youtube.com/vi/$vId/hqdefault.jpg'
-        : (widget.fallbackThumbnail ?? '');
+    final source = _source;
+    final thumbnailUrl = source.thumbnailUrl ?? '';
+    final accentColor =
+        source.isYouTube ? Colors.red.shade600 : AppColors.primaryGreen;
+    final badgeIconColor =
+        source.isYouTube ? Colors.redAccent : AppColors.primarySoft;
+
+    Widget? webPlayerWidget;
+    if (kIsWeb && _isPlaying && !_hasError && _webElementViewId != null) {
+      webPlayerWidget = buildWebEmbeddedVideo(
+        source: source,
+        viewId: _webElementViewId!,
+        onLoaded: () {
+          _webLoadFallbackTimer?.cancel();
+          if (mounted && _isLoading) {
+            setState(() => _isLoading = false);
+          }
+        },
+        onError: (msg) {
+          _webLoadFallbackTimer?.cancel();
+          if (mounted) {
+            setState(() {
+              _isLoading = false;
+              _hasError = true;
+              _errorMessage = msg;
+            });
+          }
+        },
+      );
+    }
 
     return Container(
       width: double.infinity,
@@ -213,34 +302,44 @@ class _YouTubeEmbeddedPlayerState extends State<YouTubeEmbeddedPlayer> {
         child: Stack(
           alignment: Alignment.center,
           children: [
-            // 1. ACTIVE WEBVIEW PLAYER
-            if (_isPlaying && _webViewController != null && !_hasError)
+            // 1A. ACTIVE WEB NATIVE PLAYER (HTML5 <video> / <iframe>)
+            if (webPlayerWidget != null) Positioned.fill(child: webPlayerWidget),
+
+            // 1B. ACTIVE MOBILE WEBVIEW PLAYER
+            if (!kIsWeb &&
+                _isPlaying &&
+                _webViewController != null &&
+                !_hasError)
               Positioned.fill(
                 child: WebViewWidget(controller: _webViewController!),
               ),
 
             // 2. LOADING STATE OVERLAY
             if (_isPlaying && _isLoading && !_hasError)
-              Container(
-                color: Colors.black.withAlpha(180),
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const CircularProgressIndicator(
-                        color: Colors.redAccent,
-                        strokeWidth: 3,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Menghubungkan ke YouTube...',
-                        style: TextStyle(
-                          color: Colors.white.withAlpha(220),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+              IgnorePointer(
+                child: Container(
+                  color: Colors.black.withAlpha(180),
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CircularProgressIndicator(
+                          color: source.isYouTube
+                              ? Colors.redAccent
+                              : AppColors.primaryGreen,
+                          strokeWidth: 3,
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 12),
+                        Text(
+                          source.loadingLabel,
+                          style: TextStyle(
+                            color: Colors.white.withAlpha(220),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -300,29 +399,33 @@ class _YouTubeEmbeddedPlayerState extends State<YouTubeEmbeddedPlayer> {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            ElevatedButton.icon(
-                              onPressed: _openExternalYouTube,
-                              icon: const Icon(
-                                Icons.open_in_new,
-                                size: 16,
-                                color: Colors.white,
-                              ),
-                              label: const Text(
-                                'Buka di YouTube',
-                                style: TextStyle(
+                            if (source.externalUrl.isNotEmpty) ...[
+                              const SizedBox(width: 8),
+                              ElevatedButton.icon(
+                                onPressed: _openExternalVideo,
+                                icon: const Icon(
+                                  Icons.open_in_new,
+                                  size: 16,
                                   color: Colors.white,
-                                  fontSize: 12,
+                                ),
+                                label: Text(
+                                  source.externalErrorActionLabel,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: source.isYouTube
+                                      ? Colors.red.shade700
+                                      : AppColors.primaryGreenDark,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
                                 ),
                               ),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.red.shade700,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                              ),
-                            ),
+                            ],
                           ],
                         ),
                       ),
@@ -377,36 +480,40 @@ class _YouTubeEmbeddedPlayerState extends State<YouTubeEmbeddedPlayer> {
                 ),
               ),
 
-              // Big Pulsing Play Button
-              Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: _startEmbeddedPlayer,
-                  borderRadius: BorderRadius.circular(50),
-                  child: Container(
-                    width: 68,
-                    height: 68,
-                    decoration: BoxDecoration(
-                      color: Colors.red.shade600,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.red.withAlpha(120),
-                          blurRadius: 18,
-                          spreadRadius: 3,
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.play_arrow_rounded,
-                      size: 44,
-                      color: Colors.white,
+              // Big Play Button
+              Semantics(
+                button: true,
+                label: 'Putar video ${widget.title ?? ''}'.trim(),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: _startEmbeddedPlayer,
+                    borderRadius: BorderRadius.circular(50),
+                    child: Container(
+                      width: 68,
+                      height: 68,
+                      decoration: BoxDecoration(
+                        color: accentColor,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: accentColor.withAlpha(120),
+                            blurRadius: 18,
+                            spreadRadius: 3,
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.play_arrow_rounded,
+                        size: 44,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ),
               ),
 
-              // Top Right Badge: "YouTube Video"
+              // Top Right Badge: Source label
               Positioned(
                 top: 10,
                 right: 12,
@@ -423,14 +530,16 @@ class _YouTubeEmbeddedPlayerState extends State<YouTubeEmbeddedPlayer> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
-                        Icons.ondemand_video,
-                        color: Colors.redAccent,
+                      Icon(
+                        source.isDirectVideo
+                            ? Icons.video_file_outlined
+                            : Icons.ondemand_video,
+                        color: badgeIconColor,
                         size: 13,
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        vId != null ? 'YouTube Video' : 'Video Tutorial',
+                        source.badgeLabel,
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 10,
@@ -442,7 +551,7 @@ class _YouTubeEmbeddedPlayerState extends State<YouTubeEmbeddedPlayer> {
                 ),
               ),
 
-              // Bottom Banner with title and quick actions
+              // Bottom Banner with quick actions
               Positioned(
                 left: 12,
                 right: 12,
@@ -499,54 +608,55 @@ class _YouTubeEmbeddedPlayerState extends State<YouTubeEmbeddedPlayer> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-
-                    // External YouTube launcher button
-                    Flexible(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: GestureDetector(
-                          onTap: _openExternalYouTube,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withAlpha(190),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: Colors.white30,
-                                width: 0.8,
+                    if (source.externalUrl.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      // External video launcher button
+                      Flexible(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: GestureDetector(
+                            onTap: _openExternalVideo,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
                               ),
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.open_in_new,
-                                  color: Colors.white70,
-                                  size: 13,
+                              decoration: BoxDecoration(
+                                color: Colors.black.withAlpha(190),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: Colors.white30,
+                                  width: 0.8,
                                 ),
-                                SizedBox(width: 4),
-                                Flexible(
-                                  child: Text(
-                                    'Buka YouTube',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.open_in_new,
+                                    color: Colors.white70,
+                                    size: 13,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      source.externalActionLabel,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
@@ -560,7 +670,6 @@ class _YouTubeEmbeddedPlayerState extends State<YouTubeEmbeddedPlayer> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Stop / Return to Cover button
                     GestureDetector(
                       onTap: _stopEmbeddedPlayer,
                       child: Container(
@@ -594,24 +703,29 @@ class _YouTubeEmbeddedPlayerState extends State<YouTubeEmbeddedPlayer> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    // External link button
-                    GestureDetector(
-                      onTap: _openExternalYouTube,
-                      child: Container(
-                        padding: const EdgeInsets.all(5),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withAlpha(200),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: Colors.white24, width: 0.5),
-                        ),
-                        child: const Icon(
-                          Icons.open_in_new,
-                          color: Colors.white,
-                          size: 15,
+                    if (source.externalUrl.isNotEmpty) ...[
+                      const SizedBox(width: 6),
+                      GestureDetector(
+                        onTap: _openExternalVideo,
+                        child: Tooltip(
+                          message: source.externalActionLabel,
+                          child: Container(
+                            padding: const EdgeInsets.all(5),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withAlpha(200),
+                              borderRadius: BorderRadius.circular(6),
+                              border:
+                                  Border.all(color: Colors.white24, width: 0.5),
+                            ),
+                            child: const Icon(
+                              Icons.open_in_new,
+                              color: Colors.white,
+                              size: 15,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),

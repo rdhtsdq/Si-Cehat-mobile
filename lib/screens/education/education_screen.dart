@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/constants/app_icon_assets.dart';
 import '../../core/constants/colors.dart';
 import '../../core/constants/typography.dart';
 import '../../core/services/playlab_storage_service.dart';
@@ -141,14 +142,20 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
               Container(
                 width: 56,
                 height: 56,
+                padding: const EdgeInsets.all(5),
                 decoration: const BoxDecoration(
                   color: AppColors.surface,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
-                  Icons.restaurant_menu_rounded,
-                  color: AppColors.primary,
-                  size: 26,
+                child: Image.asset(
+                  AppIconAssets.playlab ?? AppIconAssets.recipes,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.high,
+                  errorBuilder: (_, _, _) => const Icon(
+                    Icons.restaurant_menu_rounded,
+                    color: AppColors.primary,
+                    size: 26,
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -273,7 +280,7 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
       itemBuilder: (context, index) {
         final item = items[index];
         final isVideo = item.type == 'video';
-        final ytThumb = item.youtubeThumbnailUrl;
+        final mediaThumb = item.thumbnailUrl;
 
         return AppCard(
           padding: const EdgeInsets.all(10),
@@ -291,13 +298,13 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
                 child: SizedBox(
                   width: 96,
                   height: 64,
-                  child: isVideo && ytThumb != null && ytThumb.isNotEmpty
+                  child: isVideo && mediaThumb != null && mediaThumb.isNotEmpty
                       ? Stack(
                           fit: StackFit.expand,
                           alignment: Alignment.center,
                           children: [
                             Image.network(
-                              ytThumb,
+                              mediaThumb,
                               fit: BoxFit.cover,
                               errorBuilder: (_, _, _) => Container(
                                 color: AppColors.chipNeutralBg,
@@ -327,13 +334,32 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
                         )
                       : Container(
                           color: AppColors.chipNeutralBg,
-                          child: Icon(
-                            isVideo
-                                ? Icons.play_circle_outline_rounded
-                                : Icons.headphones_outlined,
-                            size: 28,
-                            color: AppColors.chipNeutralFg,
-                          ),
+                          padding: const EdgeInsets.all(8),
+                          child: (isVideo
+                                      ? AppIconAssets.video
+                                      : AppIconAssets.podcast) !=
+                                  null
+                              ? Image.asset(
+                                  (isVideo
+                                      ? AppIconAssets.video
+                                      : AppIconAssets.podcast)!,
+                                  fit: BoxFit.contain,
+                                  filterQuality: FilterQuality.high,
+                                  errorBuilder: (_, _, _) => Icon(
+                                    isVideo
+                                        ? Icons.play_circle_outline_rounded
+                                        : Icons.headphones_outlined,
+                                    size: 28,
+                                    color: AppColors.chipNeutralFg,
+                                  ),
+                                )
+                              : Icon(
+                                  isVideo
+                                      ? Icons.play_circle_outline_rounded
+                                      : Icons.headphones_outlined,
+                                  size: 28,
+                                  color: AppColors.chipNeutralFg,
+                                ),
                         ),
                 ),
               ),
@@ -400,6 +426,7 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
           children: [
             const IconChip(
               icon: Icons.quiz_outlined,
+              assetPath: AppIconAssets.quiz,
               size: 64,
               circle: true,
               background: AppColors.primarySoft,

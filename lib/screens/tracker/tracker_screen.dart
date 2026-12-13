@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/constants/app_icon_assets.dart';
 import '../../core/constants/colors.dart';
 import '../../core/constants/typography.dart';
 import '../../core/theme/app_tokens.dart';
@@ -199,6 +200,7 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen> {
             Expanded(
               child: _LatestStat(
                 icon: Icons.monitor_weight_outlined,
+                assetPath: AppIconAssets.weight,
                 label: 'Berat Badan Terakhir',
                 value: lastWeight,
                 iconBackground: AppColors.primarySoft,
@@ -209,6 +211,7 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen> {
             Expanded(
               child: _LatestStat(
                 icon: Icons.height_rounded,
+                assetPath: AppIconAssets.height,
                 label: 'Tinggi Badan Terakhir',
                 value: lastHeight,
                 iconBackground: AppColors.chipPeachBg,
@@ -272,6 +275,7 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen> {
         children: [
           const IconChip(
             icon: Icons.calendar_today_rounded,
+            assetPath: AppIconAssets.mealPlan,
             size: 40,
             background: AppColors.primarySoft,
             foreground: AppColors.primary,
@@ -370,6 +374,7 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen> {
 
 class _LatestStat extends StatelessWidget {
   final IconData icon;
+  final String? assetPath;
   final String label;
   final String value;
   final Color iconBackground;
@@ -377,6 +382,7 @@ class _LatestStat extends StatelessWidget {
 
   const _LatestStat({
     required this.icon,
+    this.assetPath,
     required this.label,
     required this.value,
     required this.iconBackground,
@@ -392,7 +398,8 @@ class _LatestStat extends StatelessWidget {
         children: [
           IconChip(
             icon: icon,
-            size: 32,
+            assetPath: assetPath,
+            size: 40,
             background: iconBackground,
             foreground: iconColor,
           ),

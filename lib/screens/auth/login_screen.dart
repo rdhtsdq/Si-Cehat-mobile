@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/colors.dart';
 import '../../core/constants/typography.dart';
 import '../../core/theme/app_tokens.dart';
+import '../../core/widgets/app_brand_icon.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../providers/app_providers.dart';
@@ -92,20 +93,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Container(
-                  width: 72,
-                  height: 72,
-                  decoration: const BoxDecoration(
-                    color: AppColors.veryLightGreen,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.family_restroom_rounded,
-                    size: 34,
-                    color: AppColors.primaryGreenDark,
-                  ),
-                ),
+              const Center(
+                child: AppBrandIcon(size: 76),
               ),
               const SizedBox(height: AppSpacing.lg),
               Text(

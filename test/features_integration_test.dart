@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:si_cehat_mobile/core/constants/app_icon_assets.dart';
 import 'package:si_cehat_mobile/core/theme/app_theme.dart';
 import 'package:si_cehat_mobile/providers/app_providers.dart';
 import 'package:si_cehat_mobile/screens/consultation/notification_center_screen.dart';
@@ -116,7 +117,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(milliseconds: 300));
 
-      expect(prov.mother?.avatarUrl, 'assets/dashboard/hello.png');
+      expect(prov.mother?.avatarUrl, AppIconAssets.appIcon);
       expect(find.text('Foto profil berhasil diperbarui'), findsOneWidget);
       await tester.pump(const Duration(seconds: 4));
     });
@@ -151,7 +152,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(milliseconds: 300));
 
-      expect(prov.activeChild?.avatarUrl, 'assets/dashboard/hello.png');
+      expect(prov.activeChild?.avatarUrl, AppIconAssets.appIcon);
       expect(find.text('Foto profil anak berhasil diperbarui'), findsOneWidget);
       await tester.pump(const Duration(seconds: 4));
     });

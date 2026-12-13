@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/constants/app_icon_assets.dart';
 import '../../core/constants/colors.dart';
 import '../../core/constants/typography.dart';
 import '../../core/theme/app_tokens.dart';
@@ -94,6 +95,19 @@ class _HabitLogViewState extends ConsumerState<HabitLogView> {
     if (isToday) return 'Hari Ini ($dateStr)';
     if (isYesterday) return 'Kemarin ($dateStr)';
     return dateStr;
+  }
+
+  String? _assetForCategory(String category) {
+    switch (category) {
+      case 'Hidrasi Sehat':
+        return AppIconAssets.water;
+      case 'Gizi Seimbang':
+        return AppIconAssets.recipes;
+      case 'Istirahat':
+        return AppIconAssets.sleep;
+      default:
+        return AppIconAssets.activity;
+    }
   }
 
   IconData _iconForCategory(String category) {
@@ -290,7 +304,10 @@ class _HabitLogViewState extends ConsumerState<HabitLogView> {
                 icon: isTargetReached
                     ? Icons.emoji_events_outlined
                     : Icons.directions_run_rounded,
-                size: 36,
+                assetPath: isTargetReached
+                    ? AppIconAssets.quiz ?? AppIconAssets.activity
+                    : AppIconAssets.activity,
+                size: 42,
                 background: isTargetReached
                     ? AppColors.warningBg
                     : AppColors.primarySoft,
@@ -373,7 +390,8 @@ class _HabitLogViewState extends ConsumerState<HabitLogView> {
         children: [
           const IconChip(
             icon: Icons.water_drop_outlined,
-            size: 40,
+            assetPath: AppIconAssets.water,
+            size: 42,
             background: AppColors.chipTealBg,
             foreground: AppColors.chipTealFg,
           ),
@@ -433,7 +451,8 @@ class _HabitLogViewState extends ConsumerState<HabitLogView> {
           children: [
             IconChip(
               icon: catIcon,
-              size: 40,
+              assetPath: _assetForCategory(act.category),
+              size: 42,
               background: colors.background,
               foreground: colors.foreground,
             ),

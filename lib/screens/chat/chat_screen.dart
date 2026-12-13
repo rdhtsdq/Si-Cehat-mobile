@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/colors.dart';
 import '../../core/constants/typography.dart';
 import '../../core/theme/app_tokens.dart';
+import '../../core/widgets/app_brand_icon.dart';
 import '../../core/widgets/calm_widgets.dart';
 import '../../data/models/chat_message.dart';
 import '../../providers/app_providers.dart';
@@ -235,19 +236,7 @@ class _EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: const BoxDecoration(
-                color: AppColors.primarySoft,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.chat_bubble_outline_rounded,
-                size: 30,
-                color: AppColors.primary,
-              ),
-            ),
+            const AppBrandIcon(size: 68),
             const SizedBox(height: AppSpacing.md),
             Text('Halo! Aku Si Cehat', style: AppTypography.h2),
             const SizedBox(height: AppSpacing.xs),

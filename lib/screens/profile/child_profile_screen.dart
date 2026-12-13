@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/constants/app_icon_assets.dart';
 import '../../core/constants/colors.dart';
 import '../../core/constants/typography.dart';
+import '../../core/widgets/calm_widgets.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/avatar_image.dart';
 import '../../core/widgets/photo_picker_sheet.dart';
@@ -26,6 +28,7 @@ class ChildProfileScreen extends ConsumerWidget {
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
+          tooltip: 'Kembali',
           icon: const Icon(
             Icons.chevron_left,
             size: 28,
@@ -161,29 +164,38 @@ class ChildProfileScreen extends ConsumerWidget {
                     ),
                   ),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            'Riwayat Pengukuran',
-                            style: AppTypography.bodySecondary.copyWith(
-                              fontSize: 12,
-                              color: AppColors.textSecondary,
+                      const IconChip(
+                        icon: Icons.monitor_weight_outlined,
+                        assetPath: AppIconAssets.weight,
+                        size: 40,
+                        background: AppColors.primarySoft,
+                        foreground: AppColors.primary,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Riwayat Pengukuran',
+                              style: AppTypography.bodySecondary.copyWith(
+                                fontSize: 12,
+                                color: AppColors.textSecondary,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Lihat Grafik BB/TB di Tracker',
-                            style: AppTypography.bodyRegular.copyWith(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.primaryGreenDark,
+                            const SizedBox(height: 2),
+                            Text(
+                              'Lihat Grafik BB/TB di Tracker',
+                              style: AppTypography.bodyRegular.copyWith(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.primaryGreenDark,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                       const Icon(
                         Icons.chevron_right,
@@ -255,16 +267,20 @@ class ChildProfileScreen extends ConsumerWidget {
       title: 'Pilih Foto Profil Anak',
       presets: const [
         PhotoPickerPreset(
-          assetPath: 'assets/dashboard/hello.png',
+          assetPath: AppIconAssets.appIcon,
           label: 'Anak Si Cehat',
         ),
         PhotoPickerPreset(
-          assetPath: 'assets/dashboard/activity.png',
+          assetPath: AppIconAssets.activity,
           label: 'Aktivitas Anak',
         ),
         PhotoPickerPreset(
-          assetPath: 'assets/dashboard/calculator.png',
+          assetPath: AppIconAssets.calculator,
           label: 'Gizi Cilik',
+        ),
+        PhotoPickerPreset(
+          assetPath: AppIconAssets.sleep,
+          label: 'Istirahat Sehat',
         ),
       ],
       onSelected: (assetOrBase64) async {

@@ -299,14 +299,15 @@ class _EducationDetailScreenState extends State<EducationDetailScreen> {
   // WIDGET: VIDEO PLAYER SECTION
   // ==========================================
   Widget _buildVideoPlayerSection(EducationModel item, String? ytId) {
-    final videoUrl = item.videoUrl ?? '';
+    final videoUrl = item.resolvedVideoUrl ?? item.videoUrl ?? '';
     final resolvedYtId = ytId ?? item.youtubeId;
 
     return YouTubeEmbeddedPlayer(
       videoUrl: videoUrl,
       videoId: resolvedYtId,
+      mediaType: item.mediaType,
       title: item.title,
-      fallbackThumbnail: item.imageUrl,
+      fallbackThumbnail: item.resolvedImageUrl ?? item.imageUrl,
       startPlaying: false,
     );
   }

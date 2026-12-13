@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../core/constants/colors.dart';
+import '../../core/constants/food_assets.dart';
 import '../../core/constants/typography.dart';
 import '../../data/models/nutrition_model.dart';
 import '../../providers/app_providers.dart';
@@ -383,14 +384,19 @@ class _FoodDiaryScreenState extends ConsumerState<FoodDiaryScreen> {
       child: Row(
         children: [
           Container(
-            width: 38,
-            height: 38,
+            width: 42,
+            height: 42,
+            padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
               color: AppColors.veryLightGreen,
-              shape: BoxShape.circle,
+              borderRadius: BorderRadius.circular(12),
             ),
             alignment: Alignment.center,
-            child: Icon(meta.icon, size: 18, color: AppColors.primaryGreenDark),
+            child: FoodAssetImage(
+              foodIdOrName: entry.foodName,
+              size: 32,
+              fallbackIcon: meta.icon,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(

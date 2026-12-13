@@ -6,6 +6,7 @@ import '../../../core/theme/app_tokens.dart';
 /// Core menu tile on Beranda.
 class HomeMenuTile extends StatelessWidget {
   final IconData icon;
+  final String? assetPath;
   final String label;
   final Color tint;
   final Color iconColor;
@@ -16,12 +17,15 @@ class HomeMenuTile extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    this.assetPath,
     this.tint = AppColors.primarySoft,
     this.iconColor = AppColors.primary,
   });
 
   @override
   Widget build(BuildContext context) {
+    final hasAsset = assetPath != null && assetPath!.isNotEmpty;
+
     return Semantics(
       button: true,
       label: label,
@@ -33,7 +37,7 @@ class HomeMenuTile extends StatelessWidget {
           borderRadius: AppRadius.card,
           onTap: onTap,
           child: Container(
-            constraints: const BoxConstraints(minHeight: 104),
+            constraints: const BoxConstraints(minHeight: 108),
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.xs,
               vertical: AppSpacing.sm,
@@ -46,13 +50,22 @@ class HomeMenuTile extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  width: AppSizes.iconTile,
-                  height: AppSizes.iconTile,
+                  width: hasAsset ? 56 : AppSizes.iconTile,
+                  height: hasAsset ? 56 : AppSizes.iconTile,
+                  padding: hasAsset ? const EdgeInsets.all(4) : EdgeInsets.zero,
                   decoration: BoxDecoration(
                     color: tint,
                     borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
-                  child: Icon(icon, size: 24, color: iconColor),
+                  child: hasAsset
+                      ? Image.asset(
+                          assetPath!,
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.high,
+                          errorBuilder: (_, _, _) =>
+                              Icon(icon, size: 24, color: iconColor),
+                        )
+                      : Icon(icon, size: 24, color: iconColor),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(

@@ -174,6 +174,7 @@ class HeaderIconButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final String tooltip;
   final int badgeCount;
+  final String badgeSemanticSuffix;
 
   const HeaderIconButton({
     super.key,
@@ -181,6 +182,7 @@ class HeaderIconButton extends StatelessWidget {
     required this.tooltip,
     this.onPressed,
     this.badgeCount = 0,
+    this.badgeSemanticSuffix = 'belum dibaca',
   });
 
   @override
@@ -206,7 +208,7 @@ class HeaderIconButton extends StatelessWidget {
     );
 
     final label = badgeCount > 0
-        ? '$tooltip, $badgeCount belum dibaca'
+        ? '$tooltip, $badgeCount $badgeSemanticSuffix'
         : tooltip;
 
     return Semantics(
@@ -292,6 +294,7 @@ class AppBottomNav extends StatelessWidget {
               children: [
                 for (var i = 0; i < items.length; i++)
                   Expanded(
+                    flex: i == currentIndex ? 3 : 2,
                     child: _NavItem(
                       item: items[i],
                       selected: i == currentIndex,
@@ -342,7 +345,7 @@ class _NavItem extends StatelessWidget {
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOut,
                 padding: EdgeInsets.symmetric(
-                  horizontal: selected ? 14 : 8,
+                  horizontal: selected ? 10 : 4,
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
@@ -354,7 +357,7 @@ class _NavItem extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(item.icon, size: 18, color: color),
-                          const SizedBox(width: 6),
+                          const SizedBox(width: 4),
                           Flexible(
                             child: Text(
                               item.label,
@@ -472,6 +475,7 @@ class AppCard extends StatelessWidget {
 /// ---------------------------------------------------------------------------
 class IconChip extends StatelessWidget {
   final IconData icon;
+  final String? assetPath;
   final Color background;
   final Color foreground;
   final double size;
@@ -480,6 +484,7 @@ class IconChip extends StatelessWidget {
   const IconChip({
     super.key,
     required this.icon,
+    this.assetPath,
     this.background = AppColors.primarySoft,
     this.foreground = AppColors.primary,
     this.size = 36,
@@ -488,15 +493,32 @@ class IconChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasAsset = assetPath != null && assetPath!.isNotEmpty;
+    final pad = size >= 48 ? 4.0 : 3.0;
+
     return Container(
       width: size,
       height: size,
+      padding: hasAsset ? EdgeInsets.all(pad) : EdgeInsets.zero,
       decoration: BoxDecoration(
         color: background,
         shape: circle ? BoxShape.circle : BoxShape.rectangle,
         borderRadius: circle ? null : BorderRadius.circular(AppRadius.md),
       ),
-      child: Icon(icon, size: size * 0.52, color: foreground),
+      child: hasAsset
+          ? ClipRRect(
+              borderRadius: BorderRadius.circular(
+                circle ? size / 2 : AppRadius.sm,
+              ),
+              child: Image.asset(
+                assetPath!,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+                errorBuilder: (_, _, _) =>
+                    Icon(icon, size: size * 0.52, color: foreground),
+              ),
+            )
+          : Icon(icon, size: size * 0.52, color: foreground),
     );
   }
 }
@@ -1065,6 +1087,7 @@ class AppListTile extends StatelessWidget {
   final String title;
   final String? subtitle;
   final IconData? icon;
+  final String? iconAssetPath;
   final Color iconBackground;
   final Color iconForeground;
   final Widget? trailing;
@@ -1075,6 +1098,7 @@ class AppListTile extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.icon,
+    this.iconAssetPath,
     this.iconBackground = AppColors.primarySoft,
     this.iconForeground = AppColors.primary,
     this.trailing,
@@ -1083,6 +1107,8 @@ class AppListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasAsset = iconAssetPath != null && iconAssetPath!.isNotEmpty;
+
     return Semantics(
       button: onTap != null,
       label: subtitle == null ? title : '$title. $subtitle',
@@ -1098,7 +1124,28 @@ class AppListTile extends StatelessWidget {
             ),
             child: Row(
               children: [
-                if (icon != null) ...[
+                if (hasAsset) ...[
+                  Container(
+                    width: 44,
+                    height: 44,
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: iconBackground,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                    child: Image.asset(
+                      iconAssetPath!,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.high,
+                      errorBuilder: (_, _, _) => Icon(
+                        icon ?? Icons.apps_rounded,
+                        size: 20,
+                        color: iconForeground,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                ] else if (icon != null) ...[
                   IconChip(
                     icon: icon!,
                     size: 36,

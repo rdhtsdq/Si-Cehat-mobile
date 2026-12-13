@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/constants/app_icon_assets.dart';
 import '../../core/constants/colors.dart';
 import '../../core/constants/typography.dart';
 import '../../core/theme/app_tokens.dart';
@@ -11,6 +12,7 @@ import '../consultation/notification_center_screen.dart';
 import '../community/community_screen.dart';
 import '../menu/menu_catalog_screen.dart';
 import '../menu/meal_plan_screen.dart';
+import '../market/mini_market_screen.dart';
 import '../nutrition/nutrition_calculator_screen.dart';
 import '../nutrition/photo_analysis_flow.dart';
 import '../profile/child_manage_sheet.dart';
@@ -135,6 +137,7 @@ class HomeScreen extends ConsumerWidget {
                     children: [
                       AppListTile(
                         icon: Icons.menu_book_outlined,
+                        iconAssetPath: AppIconAssets.mealPlan,
                         iconBackground: AppColors.primarySoft,
                         iconForeground: AppColors.primary,
                         title: 'Rencana Menu',
@@ -143,6 +146,7 @@ class HomeScreen extends ConsumerWidget {
                       ),
                       AppListTile(
                         icon: Icons.calculate_outlined,
+                        iconAssetPath: AppIconAssets.calculator,
                         iconBackground: AppColors.chipPeachBg,
                         iconForeground: AppColors.chipPeachFg,
                         title: 'Kalkulator Nutrisi',
@@ -222,6 +226,7 @@ class HomeScreen extends ConsumerWidget {
         final tiles = <Widget>[
           HomeMenuTile(
             icon: Icons.assignment_outlined,
+            assetPath: AppIconAssets.screening,
             label: 'Skrining',
             tint: AppColors.primarySoft,
             iconColor: AppColors.primary,
@@ -229,6 +234,7 @@ class HomeScreen extends ConsumerWidget {
           ),
           HomeMenuTile(
             icon: Icons.restaurant_outlined,
+            assetPath: AppIconAssets.recipes,
             label: 'Menu',
             tint: AppColors.chipPeachBg,
             iconColor: AppColors.chipPeachFg,
@@ -236,6 +242,7 @@ class HomeScreen extends ConsumerWidget {
           ),
           HomeMenuTile(
             icon: Icons.notifications_none_rounded,
+            assetPath: AppIconAssets.reminder,
             label: 'Reminder',
             tint: AppColors.chipTealBg,
             iconColor: AppColors.chipTealFg,
@@ -243,6 +250,7 @@ class HomeScreen extends ConsumerWidget {
           ),
           HomeMenuTile(
             icon: Icons.chat_bubble_outline_rounded,
+            assetPath: AppIconAssets.consultation,
             label: 'Konsultasi',
             tint: AppColors.chipRoseBg,
             iconColor: AppColors.chipRoseFg,
@@ -250,10 +258,19 @@ class HomeScreen extends ConsumerWidget {
           ),
           HomeMenuTile(
             icon: Icons.groups_outlined,
+            assetPath: AppIconAssets.community,
             label: 'Komunitas',
             tint: AppColors.primarySoft,
             iconColor: AppColors.primary,
             onTap: () => _push(context, const CommunityScreen()),
+          ),
+          HomeMenuTile(
+            icon: Icons.storefront_outlined,
+            assetPath: AppIconAssets.market,
+            label: 'Mini Market',
+            tint: AppColors.chipTealBg,
+            iconColor: AppColors.chipTealFg,
+            onTap: () => _push(context, const MiniMarketScreen()),
           ),
         ];
 
@@ -286,11 +303,6 @@ class HomeScreen extends ConsumerWidget {
         MaterialPageRoute(
           builder: (_) => ChildProfileSetupScreen(
             initialChild: activeChild,
-            onCompleted: () {
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (_) => const ScreeningStep1Screen()),
-              );
-            },
           ),
         ),
       );
@@ -397,6 +409,7 @@ class _ChildSummaryCard extends StatelessWidget {
               children: [
                 const IconChip(
                   icon: Icons.sentiment_satisfied_alt_rounded,
+                  assetPath: AppIconAssets.child ?? AppIconAssets.activity,
                   size: 44,
                   background: AppColors.primarySoft,
                   foreground: AppColors.primary,

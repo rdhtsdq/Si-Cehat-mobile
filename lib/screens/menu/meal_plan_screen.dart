@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_constants.dart';
 import '../../core/constants/colors.dart';
+import '../../core/constants/food_assets.dart';
 import '../../core/constants/typography.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../core/widgets/calm_widgets.dart';
@@ -917,14 +918,17 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                                             width: AppSizes.iconTile,
                                             height: AppSizes.iconTile,
                                             fit: BoxFit.cover,
-                                            errorBuilder: (_, _, _) => Text(
-                                              r.iconEmoji,
-                                              style: AppTypography.h2,
+                                            errorBuilder: (_, _, _) =>
+                                                FoodAssetImage(
+                                              foodIdOrName: r.name,
+                                              size: AppSizes.iconTile - 8,
+                                              fallbackEmoji: r.iconEmoji,
                                             ),
                                           )
-                                        : Text(
-                                            r.iconEmoji,
-                                            style: AppTypography.h2,
+                                        : FoodAssetImage(
+                                            foodIdOrName: r.name,
+                                            size: AppSizes.iconTile - 8,
+                                            fallbackEmoji: r.iconEmoji,
                                           ),
                                   ),
                                 ),
@@ -1781,9 +1785,14 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                     errorBuilder: (_, _, _) => Container(
                       width: 72,
                       height: 72,
+                      padding: const EdgeInsets.all(8),
                       color: AppColors.primarySoft,
                       alignment: Alignment.center,
-                      child: Icon(meal.icon, color: AppColors.primary),
+                      child: FoodAssetImage(
+                        foodIdOrName: meal.title,
+                        size: 54,
+                        fallbackIcon: meal.icon,
+                      ),
                     ),
                   ),
                 ),
@@ -1988,12 +1997,17 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                             width: 52,
                             height: 52,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => Text(
-                              recipe.iconEmoji,
-                              style: AppTypography.hero,
+                            errorBuilder: (_, _, _) => FoodAssetImage(
+                              foodIdOrName: recipe.name,
+                              size: 42,
+                              fallbackEmoji: recipe.iconEmoji,
                             ),
                           )
-                        : Text(recipe.iconEmoji, style: AppTypography.hero),
+                        : FoodAssetImage(
+                            foodIdOrName: recipe.name,
+                            size: 42,
+                            fallbackEmoji: recipe.iconEmoji,
+                          ),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.xs),

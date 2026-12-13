@@ -157,44 +157,60 @@ class PhotoPickerSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: presets.map((preset) {
-                return InkWell(
-                  key: Key('preset_${preset.label}'),
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => onSelected(preset.assetPath),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                    child: Column(
-                      children: [
-                        Container(
-                          width: 58,
-                          height: 58,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: AppColors.primaryGreen.withValues(alpha: 0.3),
-                              width: 2,
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceAround,
+                spacing: 8,
+                runSpacing: 8,
+                children: presets.map((preset) {
+                  return InkWell(
+                    key: Key('preset_${preset.label}'),
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => onSelected(preset.assetPath),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 4,
+                      ),
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 58,
+                            height: 58,
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: AppColors.primarySoft,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.primaryGreen.withValues(
+                                  alpha: 0.3,
+                                ),
+                                width: 2,
+                              ),
+                            ),
+                            child: ClipOval(
+                              child: Image.asset(
+                                preset.assetPath,
+                                fit: BoxFit.contain,
+                                filterQuality: FilterQuality.high,
+                              ),
                             ),
                           ),
-                          child: ClipOval(
-                            child: Image.asset(preset.assetPath, fit: BoxFit.cover),
+                          const SizedBox(height: 6),
+                          Text(
+                            preset.label,
+                            style: AppTypography.bodySecondary.copyWith(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          preset.label,
-                          style: AppTypography.bodySecondary.copyWith(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              }).toList(),
+                  );
+                }).toList(),
+              ),
             ),
           ],
 

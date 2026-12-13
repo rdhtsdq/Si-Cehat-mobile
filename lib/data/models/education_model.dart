@@ -1,3 +1,5 @@
+import '../../core/utils/video_source_resolver.dart';
+
 class EducationModel {
   final String id;
   final String title;
@@ -10,6 +12,25 @@ class EducationModel {
   final String? audioUrl;
   final String? mediaType;
   final String? imageUrl;
+
+  static const Set<String> _videoMediaTypes = {
+    'video',
+    'youtube',
+    'vimeo',
+    'mp4',
+    'webm',
+    'video_file',
+    'direct',
+    'direct_video',
+    'file',
+    'upload',
+    'hls',
+    'gdrive',
+    'google_drive',
+    'dailymotion',
+    'loom',
+    'external_video',
+  };
 
   EducationModel({
     required this.id,
@@ -26,18 +47,32 @@ class EducationModel {
   });
 
   factory EducationModel.fromJson(Map<String, dynamic> json) {
-    String type = (json['category'] ?? json['type'] ?? 'artikel').toString().toLowerCase();
-    final vidUrl = json['videoUrl']?.toString();
-    final audUrl = json['audioUrl']?.toString();
+    String type =
+        (json['category'] ?? json['type'] ?? 'artikel').toString().toLowerCase();
+    final vidUrl = (json['videoUrl'] ?? json['video_url'])?.toString().trim();
+    final audUrl = (json['audioUrl'] ?? json['audio_url'])?.toString().trim();
+    final rawMediaType =
+        (json['mediaType'] ?? json['media_type'])?.toString().trim();
+    final normalizedMediaType = rawMediaType?.toLowerCase();
+    final rawImageUrl =
+        (json['imageUrl'] ?? json['image_url'])?.toString().trim();
 
-    if (type == 'podcast' || (audUrl != null && audUrl.isNotEmpty)) {
+    if (type == 'podcast' ||
+        normalizedMediaType == 'audio' ||
+        normalizedMediaType == 'podcast' ||
+        normalizedMediaType == 'spotify' ||
+        (audUrl != null && audUrl.isNotEmpty)) {
       type = 'podcast';
-    } else if (type == 'video' || (vidUrl != null && vidUrl.isNotEmpty)) {
+    } else if (type == 'video' ||
+        (normalizedMediaType != null &&
+            _videoMediaTypes.contains(normalizedMediaType)) ||
+        (vidUrl != null && vidUrl.isNotEmpty)) {
       type = 'video';
     }
 
     final readTime = json['readTimeMinutes'];
-    final dur = readTime != null ? '$readTime Menit' : (json['duration'] ?? '3 Menit');
+    final dur =
+        readTime != null ? '$readTime Menit' : (json['duration'] ?? '3 Menit');
 
     return EducationModel(
       id: json['id']?.toString() ?? '',
@@ -47,58 +82,46 @@ class EducationModel {
       summary: json['summary'] ?? '',
       contentBody: json['content'] ?? json['contentBody'] ?? '',
       speakerOrSource: json['speakerOrSource'] ?? 'Kemenkes RI & IDAI',
-      videoUrl: vidUrl,
-      audioUrl: audUrl,
-      mediaType: json['mediaType']?.toString(),
-      imageUrl: json['imageUrl'] as String?,
+      videoUrl: (vidUrl != null && vidUrl.isNotEmpty) ? vidUrl : null,
+      audioUrl: (audUrl != null && audUrl.isNotEmpty) ? audUrl : null,
+      mediaType:
+          (rawMediaType != null && rawMediaType.isNotEmpty) ? rawMediaType : null,
+      imageUrl:
+          (rawImageUrl != null && rawImageUrl.isNotEmpty) ? rawImageUrl : null,
     );
   }
 
-  static String? extractYouTubeId(String? url) {
-    if (url == null || url.trim().isEmpty) return null;
-    final clean = url.trim();
+  static String? extractYouTubeId(String? url) =>
+      VideoSourceResolver.extractYouTubeId(url);
 
-    // If pure 11-char ID
-    if (RegExp(r'^[a-zA-Z0-9_-]{11}$').hasMatch(clean)) {
-      return clean;
-    }
+  String? get resolvedVideoUrl => VideoSourceResolver.resolveMediaUrl(videoUrl);
 
-    final regExp = RegExp(
-      r'(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|v\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})',
-      caseSensitive: false,
-    );
-    final match = regExp.firstMatch(clean);
-    if (match != null && match.groupCount >= 1) {
-      return match.group(1);
-    }
+  String? get resolvedImageUrl => VideoSourceResolver.resolveMediaUrl(imageUrl);
 
-    try {
-      final uri = Uri.tryParse(clean);
-      if (uri != null && uri.queryParameters.containsKey('v')) {
-        final v = uri.queryParameters['v'];
-        if (v != null && v.length == 11) return v;
-      }
-    } catch (_) {}
-
-    return null;
-  }
+  ResolvedVideoSource get resolvedVideoSource => VideoSourceResolver.resolve(
+        videoUrl: videoUrl,
+        mediaType: mediaType,
+        fallbackThumbnail: imageUrl,
+      );
 
   String? get youtubeId => extractYouTubeId(videoUrl);
 
-  String? get youtubeThumbnailUrl {
+  String? get thumbnailUrl {
     final yId = youtubeId;
     if (yId != null) {
       return 'https://img.youtube.com/vi/$yId/hqdefault.jpg';
     }
-    return imageUrl;
+    return resolvedImageUrl;
   }
+
+  String? get youtubeThumbnailUrl => thumbnailUrl;
 
   String? get youtubeMaxResThumbnailUrl {
     final yId = youtubeId;
     if (yId != null) {
       return 'https://img.youtube.com/vi/$yId/maxresdefault.jpg';
     }
-    return imageUrl;
+    return resolvedImageUrl;
   }
 
   bool get isYoutube => type == 'video' && youtubeId != null;
@@ -136,7 +159,8 @@ class QuizQuestion {
       question: json['question'] ?? 'Pertanyaan Kuis',
       options: opts.isNotEmpty ? opts : ['Benar', 'Salah'],
       correctIndex: correct,
-      explanation: json['explanation'] ?? 'Pilihan sehat menjaga kadar gula darah tetap stabil.',
+      explanation: json['explanation'] ??
+          'Pilihan sehat menjaga kadar gula darah tetap stabil.',
     );
   }
 }
