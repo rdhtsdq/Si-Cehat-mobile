@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 import '../../data/models/mother_model.dart';
 import '../../data/models/child_model.dart';
@@ -11,9 +13,18 @@ import '../../data/models/activity_log_model.dart';
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._init();
   static Database? _database;
+  static const String webStorageKey = 'si_cehat_web_db_v1';
 
-  // In-memory fallback for platforms where sqflite native binary is not registered
+  // Fallback store for platforms where sqflite native binary is not registered.
+  // On Web (including iOS Safari / PWA), state is persisted to browser
+  // localStorage via SharedPreferences with safe in-memory fallback if storage
+  // is unavailable (e.g. Private Browsing or quota exceeded).
   bool _useInMemoryFallback = false;
+  bool _fallbackInitialized = false;
+
+  @visibleForTesting
+  bool persistFallbackInPrefs = kIsWeb;
+
   MotherModel? _fallbackMother;
   final List<ChildModel> _fallbackChildren = [];
   final List<MeasurementModel> _fallbackMeasurements = [];
@@ -25,11 +36,26 @@ class DatabaseHelper {
 
   DatabaseHelper._init();
 
+  @visibleForTesting
+  void resetFallbackStateForTesting({bool persistInPrefs = false}) {
+    _useInMemoryFallback = false;
+    _fallbackInitialized = false;
+    persistFallbackInPrefs = persistInPrefs;
+    _fallbackMother = null;
+    _fallbackChildren.clear();
+    _fallbackMeasurements.clear();
+    _fallbackReminders.clear();
+    _fallbackNotifications.clear();
+    _fallbackActivities.clear();
+    _fallbackWater.clear();
+    _fallbackChildEducation.clear();
+  }
+
   Future<Database?> get database async {
-    if (kIsWeb) {
-      if (!_useInMemoryFallback) {
+    if (kIsWeb || persistFallbackInPrefs) {
+      if (!_fallbackInitialized) {
         _useInMemoryFallback = true;
-        _initFallbackData();
+        await _initFallbackStore();
       }
       return null;
     }
@@ -41,9 +67,152 @@ class DatabaseHelper {
     } catch (e) {
       debugPrint('Sqflite initialization failed, switching to memory fallback: $e');
       _useInMemoryFallback = true;
-      _initFallbackData();
+      await _initFallbackStore();
       return null;
     }
+  }
+
+  Future<void> _initFallbackStore() async {
+    _fallbackInitialized = true;
+    if (persistFallbackInPrefs) {
+      final restored = await _loadFallbackFromPrefs();
+      if (restored) return;
+    }
+    _initFallbackData();
+    await _saveFallbackToPrefs();
+  }
+
+  Future<bool> _loadFallbackFromPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(webStorageKey);
+      if (raw == null || raw.isEmpty) return false;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) return false;
+
+      final motherRaw = decoded['mother'];
+      _fallbackMother = motherRaw is Map
+          ? MotherModel.fromMap(Map<String, dynamic>.from(motherRaw))
+          : null;
+
+      _fallbackChildren
+        ..clear()
+        ..addAll(
+          (decoded['children'] as List? ?? const [])
+              .whereType<Map>()
+              .map((m) => ChildModel.fromMap(Map<String, dynamic>.from(m))),
+        );
+
+      _fallbackMeasurements
+        ..clear()
+        ..addAll(
+          (decoded['measurements'] as List? ?? const [])
+              .whereType<Map>()
+              .map((m) => MeasurementModel.fromMap(Map<String, dynamic>.from(m))),
+        );
+
+      _fallbackReminders
+        ..clear()
+        ..addAll(
+          (decoded['reminders'] as List? ?? const [])
+              .whereType<Map>()
+              .map((m) => ReminderModel.fromMap(Map<String, dynamic>.from(m))),
+        );
+
+      _fallbackNotifications
+        ..clear()
+        ..addAll(
+          (decoded['notifications'] as List? ?? const [])
+              .whereType<Map>()
+              .map((m) => NotificationModel.fromJson(Map<String, dynamic>.from(m))),
+        );
+
+      _fallbackActivities
+        ..clear()
+        ..addAll(
+          (decoded['activities'] as List? ?? const [])
+              .whereType<Map>()
+              .map((m) => ActivityLogModel.fromMap(Map<String, dynamic>.from(m))),
+        );
+
+      _fallbackWater.clear();
+      final waterRaw = decoded['water'];
+      if (waterRaw is Map) {
+        waterRaw.forEach((k, v) {
+          if (v is num) _fallbackWater[k.toString()] = v.toInt();
+        });
+      }
+
+      _fallbackChildEducation.clear();
+      final eduRaw = decoded['childEducation'];
+      if (eduRaw is Map) {
+        eduRaw.forEach((k, v) {
+          if (v is Map) {
+            _fallbackChildEducation[k.toString()] = Map<String, dynamic>.from(v);
+          }
+        });
+      }
+
+      return true;
+    } catch (e) {
+      debugPrint('[DatabaseHelper] Failed loading web storage: $e');
+      return false;
+    }
+  }
+
+  Future<void> _saveFallbackToPrefs() async {
+    if (!persistFallbackInPrefs) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final payload = <String, dynamic>{
+        'mother': _fallbackMother == null
+            ? null
+            : <String, dynamic>{
+                ..._fallbackMother!.toJson(),
+                'id': _fallbackMother!.id,
+              },
+        'children': _fallbackChildren
+            .map((c) => <String, dynamic>{...c.toJson(), 'id': c.id})
+            .toList(),
+        'measurements': _fallbackMeasurements
+            .map(
+              (m) => <String, dynamic>{
+                ...m.toJson(),
+                'id': m.id,
+                'childId': m.childId,
+              },
+            )
+            .toList(),
+        'reminders': _fallbackReminders
+            .map(
+              (r) => <String, dynamic>{
+                ...r.toJson(),
+                'id': r.id,
+                'repeatDays': r.repeatDays,
+              },
+            )
+            .toList(),
+        'notifications': _fallbackNotifications.map((n) => n.toMap()).toList(),
+        'activities': _fallbackActivities.map((a) => a.toMap()).toList(),
+        'water': _fallbackWater,
+        'childEducation': _fallbackChildEducation,
+      };
+      await prefs.setString(webStorageKey, jsonEncode(payload));
+    } catch (e) {
+      // Safari Private Browsing / storage quota exceeded: degrade gracefully.
+      debugPrint('[DatabaseHelper] Failed persisting web storage: $e');
+    }
+  }
+
+  int _nextFallbackId(Iterable<dynamic> existingIds) {
+    var maxId = 0;
+    for (final raw in existingIds) {
+      final parsed = raw is int ? raw : int.tryParse(raw?.toString() ?? '');
+      if (parsed != null && parsed > maxId) {
+        maxId = parsed;
+      }
+    }
+    return maxId + 1;
   }
 
   void _initFallbackData() {
@@ -402,6 +571,7 @@ class DatabaseHelper {
     final db = await database;
     if (db == null) {
       _fallbackMother = mother;
+      await _saveFallbackToPrefs();
       return;
     }
     await db.update('mother_profile', mother.toMap(), where: 'id = ?', whereArgs: [mother.id]);
@@ -431,9 +601,10 @@ class DatabaseHelper {
   Future<int> insertChild(ChildModel child) async {
     final db = await database;
     if (db == null) {
-      final newId = (_fallbackChildren.isEmpty ? 1 : (_fallbackChildren.last.id ?? 0) + 1);
+      final newId = _nextFallbackId(_fallbackChildren.map((c) => c.id));
       final item = child.copyWith(id: newId);
       _fallbackChildren.add(item);
+      await _saveFallbackToPrefs();
       return newId;
     }
     return await db.insert('child_profile', child.toMap());
@@ -443,7 +614,10 @@ class DatabaseHelper {
     final db = await database;
     if (db == null) {
       final index = _fallbackChildren.indexWhere((c) => c.id == child.id);
-      if (index != -1) _fallbackChildren[index] = child;
+      if (index != -1) {
+        _fallbackChildren[index] = child;
+        await _saveFallbackToPrefs();
+      }
       return;
     }
     await db.update('child_profile', child.toMap(), where: 'id = ?', whereArgs: [child.id]);
@@ -455,6 +629,7 @@ class DatabaseHelper {
       for (int i = 0; i < _fallbackChildren.length; i++) {
         _fallbackChildren[i] = _fallbackChildren[i].copyWith(isActive: _fallbackChildren[i].id.toString() == childId.toString());
       }
+      await _saveFallbackToPrefs();
       return;
     }
     await db.update('child_profile', {'is_active': 0});
@@ -480,7 +655,7 @@ class DatabaseHelper {
   Future<int> insertMeasurement(MeasurementModel measurement) async {
     final db = await database;
     if (db == null) {
-      final newId = (_fallbackMeasurements.isEmpty ? 1 : (_fallbackMeasurements.last.id ?? 0) + 1);
+      final newId = _nextFallbackId(_fallbackMeasurements.map((m) => m.id));
       final item = MeasurementModel(
         id: newId,
         childId: measurement.childId,
@@ -491,6 +666,7 @@ class DatabaseHelper {
         notes: measurement.notes,
       );
       _fallbackMeasurements.add(item);
+      await _saveFallbackToPrefs();
       return newId;
     }
     return await db.insert('growth_measurements', measurement.toMap());
@@ -500,6 +676,7 @@ class DatabaseHelper {
     final db = await database;
     if (db == null) {
       _fallbackMeasurements.removeWhere((m) => m.id.toString() == id.toString());
+      await _saveFallbackToPrefs();
       return;
     }
     await db.delete('growth_measurements', where: 'id = ?', whereArgs: [id]);
@@ -516,9 +693,10 @@ class DatabaseHelper {
   Future<int> insertReminder(ReminderModel reminder) async {
     final db = await database;
     if (db == null) {
-      final newId = (_fallbackReminders.isEmpty ? 1 : (_fallbackReminders.last.id ?? 0) + 1);
+      final newId = _nextFallbackId(_fallbackReminders.map((r) => r.id));
       final item = reminder.copyWith(id: newId);
       _fallbackReminders.add(item);
+      await _saveFallbackToPrefs();
       return newId;
     }
     return await db.insert('reminders', reminder.toMap());
@@ -528,7 +706,10 @@ class DatabaseHelper {
     final db = await database;
     if (db == null) {
       final index = _fallbackReminders.indexWhere((r) => r.id == reminder.id);
-      if (index != -1) _fallbackReminders[index] = reminder;
+      if (index != -1) {
+        _fallbackReminders[index] = reminder;
+        await _saveFallbackToPrefs();
+      }
       return;
     }
     await db.update('reminders', reminder.toMap(), where: 'id = ?', whereArgs: [reminder.id]);
@@ -538,6 +719,7 @@ class DatabaseHelper {
     final db = await database;
     if (db == null) {
       _fallbackReminders.removeWhere((r) => r.id.toString() == id.toString());
+      await _saveFallbackToPrefs();
       return;
     }
     await db.delete('reminders', where: 'id = ?', whereArgs: [id]);
@@ -555,6 +737,7 @@ class DatabaseHelper {
     final db = await database;
     if (db == null) {
       _fallbackNotifications.clear();
+      await _saveFallbackToPrefs();
       return;
     }
     await db.delete('notifications');
@@ -565,6 +748,7 @@ class DatabaseHelper {
     if (db == null) {
       _fallbackNotifications.removeWhere((n) => n.id == notif.id);
       _fallbackNotifications.insert(0, notif);
+      await _saveFallbackToPrefs();
       return;
     }
     await db.insert('notifications', notif.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
@@ -576,6 +760,7 @@ class DatabaseHelper {
       final index = _fallbackNotifications.indexWhere((n) => n.id == id);
       if (index != -1) {
         _fallbackNotifications[index] = _fallbackNotifications[index].copyWith(isRead: true);
+        await _saveFallbackToPrefs();
       }
       return;
     }
@@ -588,6 +773,7 @@ class DatabaseHelper {
       for (int i = 0; i < _fallbackNotifications.length; i++) {
         _fallbackNotifications[i] = _fallbackNotifications[i].copyWith(isRead: true);
       }
+      await _saveFallbackToPrefs();
       return;
     }
     await db.update('notifications', {'is_read': 1});
@@ -597,6 +783,7 @@ class DatabaseHelper {
     final db = await database;
     if (db == null) {
       _fallbackNotifications.removeWhere((n) => n.id == id);
+      await _saveFallbackToPrefs();
       return;
     }
     await db.delete('notifications', where: 'id = ?', whereArgs: [id]);
@@ -622,8 +809,9 @@ class DatabaseHelper {
   Future<int> insertActivity(ActivityLogModel activity) async {
     final db = await database;
     if (db == null) {
-      final newId = _fallbackActivities.length + 1;
+      final newId = _nextFallbackId(_fallbackActivities.map((a) => a.id));
       _fallbackActivities.insert(0, activity.copyWith(id: newId));
+      await _saveFallbackToPrefs();
       return newId;
     }
     return await db.insert('activity_logs', activity.toMap());
@@ -633,6 +821,7 @@ class DatabaseHelper {
     final db = await database;
     if (db == null) {
       _fallbackActivities.removeWhere((a) => a.id.toString() == id.toString());
+      await _saveFallbackToPrefs();
       return;
     }
     await db.delete('activity_logs', where: 'id = ?', whereArgs: [id]);
@@ -663,6 +852,7 @@ class DatabaseHelper {
     final db = await database;
     if (db == null) {
       _fallbackWater[key] = glasses;
+      await _saveFallbackToPrefs();
       return;
     }
     await db.insert(
@@ -700,6 +890,7 @@ class DatabaseHelper {
     final db = await database;
     if (db == null) {
       _fallbackChildEducation[childId] = payload;
+      await _saveFallbackToPrefs();
       return;
     }
     await db.insert(
@@ -714,6 +905,7 @@ class DatabaseHelper {
     final db = await database;
     if (db == null) {
       _initFallbackData();
+      await _saveFallbackToPrefs();
       return;
     }
     await db.delete('notifications');

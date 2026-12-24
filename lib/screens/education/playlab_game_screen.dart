@@ -11,6 +11,8 @@ import '../../core/constants/typography.dart';
 import '../../core/services/playlab_storage_service.dart';
 import '../../data/models/playlab_score_model.dart';
 import '../../providers/app_providers.dart';
+import 'playlab_web_embed_stub.dart'
+    if (dart.library.js_interop) 'playlab_web_embed_web.dart';
 
 class PlayLabGameScreen extends ConsumerStatefulWidget {
   final String gameSlug;
@@ -33,7 +35,9 @@ class _PlayLabGameScreenState extends ConsumerState<PlayLabGameScreen>
   bool _isLoadingWeb = true;
   bool _hasError = false;
   bool _isDesktopMode = false;
+  bool _isWebEmbedMode = false;
   bool _isExiting = false;
+  int _webReloadNonce = 0;
   String? _errorMessage;
   String? _sessionId;
   String? _gameUrl;
@@ -113,16 +117,34 @@ class _PlayLabGameScreenState extends ConsumerState<PlayLabGameScreen>
       );
       _gameUrl = uri.toString();
 
+      if (kIsWeb) {
+        if (mounted) {
+          setState(() {
+            _isWebEmbedMode = true;
+            _isDesktopMode = false;
+            _isInitializingSession = false;
+            _isLoadingWeb = true;
+          });
+          Future.delayed(const Duration(seconds: 2), () {
+            if (mounted && _isWebEmbedMode && _isLoadingWeb) {
+              setState(() => _isLoadingWeb = false);
+            }
+          });
+        }
+        return;
+      }
+
       // Check if native mobile WebView platform is supported (Android/iOS)
-      final isMobilePlatform = !kIsWeb &&
-          (defaultTargetPlatform == TargetPlatform.android ||
-              defaultTargetPlatform == TargetPlatform.iOS);
+      final isMobilePlatform =
+          defaultTargetPlatform == TargetPlatform.android ||
+              defaultTargetPlatform == TargetPlatform.iOS;
 
       if (!isMobilePlatform || WebViewPlatform.instance == null) {
-        // Desktop (Windows/macOS/Linux) or Web: bypass WebViewController assertion
+        // Desktop (Windows/macOS/Linux): bypass WebViewController assertion
         if (mounted) {
           setState(() {
             _isDesktopMode = true;
+            _isWebEmbedMode = false;
             _isInitializingSession = false;
             _isLoadingWeb = false;
           });
@@ -595,7 +617,12 @@ class _PlayLabGameScreenState extends ConsumerState<PlayLabGameScreen>
               icon: const Icon(Icons.refresh, color: AppColors.textDark),
               tooltip: 'Muat Ulang Permainan',
               onPressed: () {
-                if (_webViewController != null && _gameUrl != null) {
+                if (_isWebEmbedMode) {
+                  setState(() {
+                    _webReloadNonce++;
+                    _isLoadingWeb = true;
+                  });
+                } else if (_webViewController != null && _gameUrl != null) {
                   _webViewController!.loadRequest(Uri.parse(_gameUrl!));
                 } else {
                   _bootstrapGameSession();
@@ -608,8 +635,28 @@ class _PlayLabGameScreenState extends ConsumerState<PlayLabGameScreen>
           child: Stack(
             children: [
               // 1. ACTIVE WEBVIEW (Mobile Android/iOS)
-              if (_webViewController != null && !_hasError && !_isDesktopMode)
+              if (_webViewController != null &&
+                  !_hasError &&
+                  !_isDesktopMode &&
+                  !_isWebEmbedMode)
                 WebViewWidget(controller: _webViewController!),
+
+              // 1a. EMBEDDED IFRAME (Flutter Web / iOS Safari PWA)
+              if (_isWebEmbedMode && _gameUrl != null && !_hasError)
+                KeyedSubtree(
+                  key: ValueKey('playlab-web-$_webReloadNonce'),
+                  child: buildPlayLabWebEmbed(
+                        gameUrl: _gameUrl!,
+                        allowedOrigin: ApiConstants.gameWebUrl,
+                        onBridgeMessage: _handleBridgeMessage,
+                        onLoaded: () {
+                          if (mounted && _isLoadingWeb) {
+                            setState(() => _isLoadingWeb = false);
+                          }
+                        },
+                      ) ??
+                      _buildDesktopFallbackView(),
+                ),
 
               // 1b. DESKTOP / WINDOWS FALLBACK
               if (_isDesktopMode && !_isInitializingSession && !_hasError)

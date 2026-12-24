@@ -47,6 +47,7 @@ class ApiClient {
 
   String? _cachedToken;
   String? _cachedCookie;
+  Map<String, dynamic>? _cachedGuardianData;
 
   Future<String?> getToken() async {
     if (_cachedToken != null && _cachedToken!.isNotEmpty) return _cachedToken;
@@ -89,6 +90,7 @@ class ApiClient {
   }
 
   Future<void> saveGuardianData(Map<String, dynamic> data) async {
+    _cachedGuardianData = Map<String, dynamic>.from(data);
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_guardianPrefKey, jsonEncode(data));
@@ -96,11 +98,16 @@ class ApiClient {
   }
 
   Future<Map<String, dynamic>?> getSavedGuardianData() async {
+    if (_cachedGuardianData != null) {
+      return Map<String, dynamic>.from(_cachedGuardianData!);
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
       final str = prefs.getString(_guardianPrefKey);
       if (str != null) {
-        return jsonDecode(str) as Map<String, dynamic>;
+        final decoded = jsonDecode(str) as Map<String, dynamic>;
+        _cachedGuardianData = Map<String, dynamic>.from(decoded);
+        return decoded;
       }
     } catch (_) {}
     return null;
@@ -109,6 +116,7 @@ class ApiClient {
   Future<void> clearAuth() async {
     _cachedToken = null;
     _cachedCookie = null;
+    _cachedGuardianData = null;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_tokenPrefKey);
@@ -138,10 +146,14 @@ class ApiClient {
     if (token != null && token.isNotEmpty) {
       headers['Authorization'] = 'Bearer $token';
     }
-    if (cookie != null && cookie.isNotEmpty) {
-      headers['Cookie'] = cookie;
-    } else if (token != null && token.isNotEmpty) {
-      headers['Cookie'] = 'sicehat_session=$token';
+    // Browsers forbid setting the `Cookie` request header on Fetch/XHR
+    // (causes warnings/CORS failures in Safari & Chrome); use Bearer token on Web.
+    if (!kIsWeb) {
+      if (cookie != null && cookie.isNotEmpty) {
+        headers['Cookie'] = cookie;
+      } else if (token != null && token.isNotEmpty) {
+        headers['Cookie'] = 'sicehat_session=$token';
+      }
     }
     return headers;
   }

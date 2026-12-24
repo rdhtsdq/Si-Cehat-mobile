@@ -5,6 +5,8 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import '../../data/models/reminder_model.dart';
+import 'web_notification_stub.dart'
+    if (dart.library.js_interop) 'web_notification_web.dart';
 
 class LocalNotificationService {
   LocalNotificationService._();
@@ -26,7 +28,17 @@ class LocalNotificationService {
     return _initializing ??= _doInitialize();
   }
 
+  /// Whether native OS scheduled local notifications are supported.
+  bool get supportsScheduledReminders => !kIsWeb;
+
   Future<void> _doInitialize() async {
+    if (kIsWeb) {
+      // Browsers (including iOS Safari PWA) do not support native OS
+      // background alarms via flutter_local_notifications. Mark ready so
+      // foreground Web Notifications can still be used when permitted.
+      _ready = true;
+      return;
+    }
     try {
       tzdata.initializeTimeZones();
       try {
@@ -82,6 +94,9 @@ class LocalNotificationService {
 
   Future<bool> requestPermission() async {
     await initialize();
+    if (kIsWeb) {
+      return requestWebNotificationPermission();
+    }
     try {
       final android = _plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
@@ -107,7 +122,7 @@ class LocalNotificationService {
 
   Future<void> rescheduleReminders(List<ReminderModel> reminders) async {
     await initialize();
-    if (!_ready) return;
+    if (!_ready || kIsWeb) return;
 
     try {
       await _plugin.cancelAll();
@@ -173,7 +188,7 @@ class LocalNotificationService {
 
   Future<void> cancelAll() async {
     await initialize();
-    if (!_ready) return;
+    if (!_ready || kIsWeb) return;
     try {
       await _plugin.cancelAll();
     } catch (e) {
@@ -189,6 +204,10 @@ class LocalNotificationService {
   }) async {
     await initialize();
     if (!_ready) return;
+    if (kIsWeb) {
+      showWebNotification(title: title, body: body);
+      return;
+    }
     try {
       await _plugin.show(
         id: id,

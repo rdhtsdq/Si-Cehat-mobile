@@ -1,7 +1,8 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import '../api/api_constants.dart';
+import 'avatar_file_image_stub.dart'
+    if (dart.library.io) 'avatar_file_image_io.dart';
 
 class AvatarImage extends StatelessWidget {
   final String? avatarUrl;
@@ -62,28 +63,22 @@ class AvatarImage extends StatelessWidget {
       } catch (_) {}
     }
 
-    // 3. Local file path (e.g. from Camera or Gallery)
-    if (!url.startsWith('http')) {
-      try {
-        final file = File(url);
-        if (file.existsSync()) {
-          return Image.file(
-            file,
-            width: size,
-            height: size,
-            fit: BoxFit.cover,
-            errorBuilder: (ctx, err, stack) => Icon(
-              fallbackIcon,
-              size: size * 0.58,
-              color: const Color(0xFF424242),
-            ),
-          );
-        }
-      } catch (_) {}
+    // 3. Local file path (IO platforms only; skipped cleanly on Web)
+    if (!url.startsWith('http') && !url.startsWith('blob:')) {
+      final localFileWidget = buildLocalFileAvatarImage(
+        path: url,
+        size: size,
+        fallbackIcon: fallbackIcon,
+      );
+      if (localFileWidget != null) {
+        return localFileWidget;
+      }
     }
 
-    // 4. Remote HTTP URL
-    final fullUrl = url.startsWith('http') ? url : '${ApiConstants.baseUrl}$url';
+    // 4. Remote HTTP URL or browser blob: URL
+    final fullUrl = (url.startsWith('http') || url.startsWith('blob:'))
+        ? url
+        : '${ApiConstants.baseUrl}$url';
     return Image.network(
       fullUrl,
       width: size,

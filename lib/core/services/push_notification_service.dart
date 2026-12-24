@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import '../api/api_client.dart';
@@ -54,6 +55,11 @@ class PushNotificationService {
   Future<void> initialize() async {
     if (_initialized) return;
     _initialized = true;
+
+    if (Firebase.apps.isEmpty) {
+      debugPrint('[Push] Firebase app not initialized; skipping FCM.');
+      return;
+    }
 
     try {
       final supported = await FirebaseMessaging.instance.isSupported();
@@ -116,9 +122,12 @@ class PushNotificationService {
         return;
       }
 
+      final platform = kIsWeb
+          ? 'web'
+          : (defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android');
       await _apiClient.post(
         ApiConstants.notificationsDevices,
-        body: {'token': _fid, 'platform': 'android'},
+        body: {'token': _fid, 'platform': platform},
       );
     } catch (e) {
       debugPrint('[Push] Device registration failed: $e');

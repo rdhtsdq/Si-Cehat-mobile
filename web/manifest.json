@@ -1,11 +1,11 @@
 {
-    "name": "si_cehat_mobile",
-    "short_name": "si_cehat_mobile",
+    "name": "Si Cehat",
+    "short_name": "Si Cehat",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FFF8EE",
     "theme_color": "#4CAF50",
-    "description": "A new Flutter project.",
+    "description": "Aplikasi Pemantauan Gizi, Tumbuh Kembang, dan Edukasi Kesehatan Anak.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
