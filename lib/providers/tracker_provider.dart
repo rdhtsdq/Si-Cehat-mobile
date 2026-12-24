@@ -26,6 +26,9 @@ class TrackerProvider extends ChangeNotifier {
       _measurements.isNotEmpty ? _measurements.last : null;
 
   List<ActivityLogModel> get activities => _activities;
+  List<ActivityLogModel> get childActivities =>
+      _activities.where((a) => a.isFromChild).toList();
+  int get childActivityCount => childActivities.length;
   int get waterGlasses => _waterGlasses;
   bool get isLoadingActivities => _isLoadingActivities;
   DateTime get activityDate => _activityDate;
@@ -216,6 +219,39 @@ class TrackerProvider extends ChangeNotifier {
     await _dbHelper.insertActivity(activity);
     await loadActivities(activity.childId, date: _activityDate);
     return remoteSaved;
+  }
+
+  /// Records a daily habit or activity directly from Child Mode (`loggedBy: 'child'`),
+  /// persisting locally first and syncing to the backend when online.
+  Future<bool> logChildHabit({
+    required dynamic childId,
+    required String title,
+    required String category,
+    int durationMinutes = 0,
+    String notes = '',
+    bool incrementWaterIfHydration = false,
+    DateTime? date,
+  }) async {
+    final targetDate = date ?? _activityDate;
+    final dateStr = targetDate.toIso8601String().substring(0, 10);
+    _activityDate = targetDate;
+
+    final activity = ActivityLogModel(
+      childId: childId,
+      date: dateStr,
+      title: title,
+      category: category,
+      durationMinutes: durationMinutes,
+      intensity: 'Ringan',
+      notes: notes,
+      loggedBy: 'child',
+    );
+
+    final saved = await addActivity(activity);
+    if (incrementWaterIfHydration) {
+      await incrementWater(childId, date: targetDate);
+    }
+    return saved;
   }
 
   Future<void> deleteActivity(dynamic id, {dynamic childId}) async {

@@ -21,6 +21,7 @@ class DatabaseHelper {
   final List<NotificationModel> _fallbackNotifications = [];
   final List<ActivityLogModel> _fallbackActivities = [];
   final Map<String, int> _fallbackWater = {};
+  final Map<String, Map<String, dynamic>> _fallbackChildEducation = {};
 
   DatabaseHelper._init();
 
@@ -100,6 +101,7 @@ class DatabaseHelper {
 
     _fallbackActivities.clear();
     _fallbackWater.clear();
+    _fallbackChildEducation.clear();
   }
 
   Future<Database> _initDB(String filePath) async {
@@ -108,7 +110,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 4,
+      version: 5,
       onCreate: _createDB,
       onUpgrade: _onUpgradeDB,
     );
@@ -193,6 +195,7 @@ class DatabaseHelper {
         duration_minutes INTEGER NOT NULL DEFAULT 0,
         intensity TEXT,
         notes TEXT,
+        logged_by TEXT NOT NULL DEFAULT 'parent',
         created_at TEXT NOT NULL
       )
     ''');
@@ -205,6 +208,22 @@ class DatabaseHelper {
         date TEXT NOT NULL,
         glasses INTEGER NOT NULL DEFAULT 0,
         UNIQUE(child_id, date)
+      )
+    ''');
+
+    // 8. Child Education Progress
+    await db.execute('''
+      CREATE TABLE child_education_progress (
+        child_id TEXT PRIMARY KEY,
+        xp INTEGER NOT NULL DEFAULT 0,
+        completed_story_ids TEXT NOT NULL DEFAULT '[]',
+        harvested_plant_ids TEXT NOT NULL DEFAULT '[]',
+        garden_plots_json TEXT NOT NULL DEFAULT '{}',
+        solved_sugar_ids TEXT NOT NULL DEFAULT '[]',
+        completed_moves_date TEXT NOT NULL DEFAULT '',
+        completed_move_ids TEXT NOT NULL DEFAULT '[]',
+        unlocked_badge_ids TEXT NOT NULL DEFAULT '[]',
+        updated_at TEXT NOT NULL
       )
     ''');
 
@@ -270,6 +289,29 @@ class DatabaseHelper {
             date TEXT NOT NULL,
             glasses INTEGER NOT NULL DEFAULT 0,
             UNIQUE(child_id, date)
+          )
+        ''');
+      } catch (_) {}
+    }
+    if (oldVersion < 5) {
+      try {
+        await db.execute(
+          "ALTER TABLE activity_logs ADD COLUMN logged_by TEXT NOT NULL DEFAULT 'parent'",
+        );
+      } catch (_) {}
+      try {
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS child_education_progress (
+            child_id TEXT PRIMARY KEY,
+            xp INTEGER NOT NULL DEFAULT 0,
+            completed_story_ids TEXT NOT NULL DEFAULT '[]',
+            harvested_plant_ids TEXT NOT NULL DEFAULT '[]',
+            garden_plots_json TEXT NOT NULL DEFAULT '{}',
+            solved_sugar_ids TEXT NOT NULL DEFAULT '[]',
+            completed_moves_date TEXT NOT NULL DEFAULT '',
+            completed_move_ids TEXT NOT NULL DEFAULT '[]',
+            unlocked_badge_ids TEXT NOT NULL DEFAULT '[]',
+            updated_at TEXT NOT NULL
           )
         ''');
       } catch (_) {}
@@ -630,6 +672,43 @@ class DatabaseHelper {
     );
   }
 
+  // --- CHILD EDUCATION PROGRESS OPERATIONS ---
+  Future<Map<String, dynamic>?> getChildEducationProgress(String childId) async {
+    final db = await database;
+    if (db == null) {
+      final row = _fallbackChildEducation[childId];
+      return row == null ? null : Map<String, dynamic>.from(row);
+    }
+    final result = await db.query(
+      'child_education_progress',
+      where: 'child_id = ?',
+      whereArgs: [childId],
+      limit: 1,
+    );
+    if (result.isEmpty) return null;
+    return Map<String, dynamic>.from(result.first);
+  }
+
+  Future<void> saveChildEducationProgress(
+    String childId,
+    Map<String, dynamic> data,
+  ) async {
+    final payload = <String, dynamic>{
+      'child_id': childId,
+      ...data,
+    };
+    final db = await database;
+    if (db == null) {
+      _fallbackChildEducation[childId] = payload;
+      return;
+    }
+    await db.insert(
+      'child_education_progress',
+      payload,
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
   // --- RESET DEMO DATA ---
   Future<void> resetDemoData() async {
     final db = await database;
@@ -642,6 +721,7 @@ class DatabaseHelper {
     await db.delete('growth_measurements');
     await db.delete('activity_logs');
     await db.delete('daily_water_logs');
+    await db.delete('child_education_progress');
     await db.delete('child_profile');
     await db.delete('mother_profile');
     await _seedDatabase(db);

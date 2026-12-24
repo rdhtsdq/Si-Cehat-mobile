@@ -7,6 +7,7 @@ class ActivityLogModel {
   final int durationMinutes;
   final String intensity; // 'Ringan', 'Sedang', 'Kuat'
   final String notes;
+  final String loggedBy; // 'parent' | 'child'
   final String? createdAt;
 
   ActivityLogModel({
@@ -18,8 +19,11 @@ class ActivityLogModel {
     this.durationMinutes = 30,
     this.intensity = 'Sedang',
     this.notes = '',
+    this.loggedBy = 'parent',
     this.createdAt,
   });
+
+  bool get isFromChild => loggedBy == 'child';
 
   factory ActivityLogModel.fromMap(Map<String, dynamic> map) {
     return ActivityLogModel(
@@ -33,6 +37,9 @@ class ActivityLogModel {
               0,
       intensity: map['intensity'] ?? 'Sedang',
       notes: map['notes'] ?? '',
+      loggedBy: (map['loggedBy'] ?? map['logged_by'])?.toString() == 'child'
+          ? 'child'
+          : 'parent',
       createdAt: map['createdAt']?.toString() ?? map['created_at']?.toString(),
     );
   }
@@ -50,6 +57,7 @@ class ActivityLogModel {
       'duration_minutes': durationMinutes,
       'intensity': intensity,
       'notes': notes,
+      'logged_by': loggedBy,
       'created_at': createdAt ?? DateTime.now().toIso8601String(),
     };
   }
@@ -64,6 +72,7 @@ class ActivityLogModel {
       'durationMinutes': durationMinutes,
       'intensity': intensity,
       'notes': notes,
+      'loggedBy': loggedBy,
     };
   }
 
@@ -76,6 +85,7 @@ class ActivityLogModel {
     int? durationMinutes,
     String? intensity,
     String? notes,
+    String? loggedBy,
     String? createdAt,
   }) {
     return ActivityLogModel(
@@ -87,6 +97,7 @@ class ActivityLogModel {
       durationMinutes: durationMinutes ?? this.durationMinutes,
       intensity: intensity ?? this.intensity,
       notes: notes ?? this.notes,
+      loggedBy: loggedBy ?? this.loggedBy,
       createdAt: createdAt ?? this.createdAt,
     );
   }
