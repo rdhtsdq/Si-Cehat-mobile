@@ -4,8 +4,8 @@ import '../../core/theme/app_tokens.dart';
 import '../../core/theme/child_theme.dart';
 import '../../providers/app_providers.dart';
 import '../education/playlab_game_screen.dart';
+import 'kebun_gizi_web_screen.dart';
 import 'move_active_screen.dart';
-import 'nutrition_garden_screen.dart';
 import 'story_library_screen.dart';
 import 'sugar_detective_screen.dart';
 
@@ -55,12 +55,12 @@ class ChildHomeScreen extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.sm),
                   _AdventureCard(
                     emoji: '🌱',
-                    title: 'Kebun Gizi',
+                    title: 'Kebun Gizi Pixel',
                     subtitle:
-                        'Tanam sayur & buah, siram, dan panen fakta gizi (${edu.harvestedPlantIds.length}/8)',
+                        'Game berkebun pixel art 16-bit & fakta gizi 10 sayur',
                     bg: ChildColors.gardenBg,
                     accent: ChildColors.gardenGreen,
-                    onTap: () => _push(context, const NutritionGardenScreen()),
+                    onTap: () => _push(context, const KebunGiziWebScreen()),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   _AdventureCard(

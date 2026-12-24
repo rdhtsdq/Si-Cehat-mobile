@@ -4,8 +4,8 @@ import '../../core/theme/app_tokens.dart';
 import '../../core/theme/child_theme.dart';
 import '../../providers/app_providers.dart';
 import '../education/playlab_game_screen.dart';
+import 'kebun_gizi_web_screen.dart';
 import 'move_active_screen.dart';
-import 'nutrition_garden_screen.dart';
 import 'story_library_screen.dart';
 import 'sugar_detective_screen.dart';
 
@@ -66,12 +66,12 @@ class ChildPlayHubScreen extends ConsumerWidget {
                 children: [
                   _HubTile(
                     emoji: '🌱',
-                    title: 'Kebun Gizi',
-                    badge: '${edu.harvestedPlantIds.length}/8 Dipanen',
-                    description: 'Tanam sayur & buah, siram, dan panen fakta gizinya.',
+                    title: 'Kebun Gizi Pixel',
+                    badge: 'Web Game',
+                    description: 'Tanam & panen 10 sayur 16-bit beserta info gizinya.',
                     bg: ChildColors.gardenBg,
                     accent: ChildColors.gardenGreen,
-                    onTap: () => _push(context, const NutritionGardenScreen()),
+                    onTap: () => _push(context, const KebunGiziWebScreen()),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   _HubTile(

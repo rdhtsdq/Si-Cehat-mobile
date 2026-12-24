@@ -61,7 +61,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Kebun Gizi'), findsOneWidget);
+    expect(find.text('Kebun Gizi Pixel'), findsOneWidget);
     expect(find.text('Buku Cerita'), findsOneWidget);
     expect(find.text('Gerak Yuk!'), findsOneWidget);
     expect(find.text('Detektif Gula'), findsOneWidget);
