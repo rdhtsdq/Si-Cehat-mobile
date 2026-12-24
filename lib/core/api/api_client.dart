@@ -266,12 +266,16 @@ class ApiClient {
     }
   }
 
-  Future<ApiResponse> delete(String path) async {
+  Future<ApiResponse> delete(String path, {Map<String, dynamic>? body}) async {
     try {
       final uri = _buildUri(path);
       final headers = await _buildHeaders();
       final response = await http
-          .delete(uri, headers: headers)
+          .delete(
+            uri,
+            headers: headers,
+            body: body != null ? jsonEncode(body) : null,
+          )
           .timeout(const Duration(seconds: 10));
       _captureResponseCookies(response);
       return _processResponse(response);
@@ -322,6 +326,8 @@ class ApiClient {
         } else if (err is String) {
           errorMsg = err;
         }
+      } else if (decodedData is Map && decodedData['message'] is String) {
+        errorMsg = decodedData['message'] as String;
       }
       return ApiResponse.failure(errorMsg, statusCode: statusCode);
     }

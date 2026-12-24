@@ -12,6 +12,7 @@ import '../auth/login_screen.dart';
 import '../auth/privacy_sheet.dart';
 import 'child_manage_sheet.dart';
 import 'child_profile_screen.dart';
+import 'delete_account_sheet.dart';
 import 'mother_profile_screen.dart';
 
 class ProfileSelectScreen extends ConsumerWidget {
@@ -223,7 +224,22 @@ class ProfileSelectScreen extends ConsumerWidget {
                     label: 'Keluar Akun',
                     onPressed: () => _confirmLogout(context, ref),
                   ),
-                  const SizedBox(height: AppSpacing.lg),
+                  const SizedBox(height: AppSpacing.sm),
+                  Center(
+                    child: TextButton.icon(
+                      onPressed: () => DeleteAccountSheet.show(context),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.dangerText,
+                        minimumSize: const Size(0, AppSizes.minTouchTarget),
+                      ),
+                      icon: const Icon(
+                        Icons.delete_outline_rounded,
+                        size: 18,
+                      ),
+                      label: const Text('Hapus Akun'),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
                   Center(
                     child: Row(
                       mainAxisSize: MainAxisSize.min,

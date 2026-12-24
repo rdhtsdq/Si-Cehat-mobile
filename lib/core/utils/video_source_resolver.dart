@@ -31,6 +31,8 @@ class ResolvedVideoSource {
   bool get isValid => kind != VideoSourceKind.invalid && playbackUrl.isNotEmpty;
   bool get isYouTube => kind == VideoSourceKind.youtube;
   bool get isDirectVideo => kind == VideoSourceKind.directVideo;
+  bool get supportsSeek =>
+      isDirectVideo || isYouTube || kind == VideoSourceKind.vimeo;
 
   String get badgeLabel {
     switch (kind) {

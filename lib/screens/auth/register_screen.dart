@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/colors.dart';
 import '../../core/constants/typography.dart';
 import '../../core/theme/app_tokens.dart';
+import '../../core/utils/password_validator.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/custom_app_bar.dart';
 import '../../core/widgets/primary_button.dart';
@@ -69,8 +70,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       _emailError = 'Format email tidak valid';
       hasError = true;
     }
-    if (password.length < 6) {
-      _passwordError = 'Password minimal 6 karakter';
+    final passwordError = PasswordValidator.validate(password);
+    if (passwordError != null) {
+      _passwordError = passwordError;
       hasError = true;
     }
 
@@ -207,15 +209,23 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               const SizedBox(height: AppSpacing.md),
               AppTextField(
                 label: 'Password',
-                hintText: 'Minimal 6 karakter',
+                hintText: 'Min. 6 karakter, angka & simbol',
                 controller: _passwordController,
                 errorText: _passwordError,
                 isPassword: true,
                 onChanged: (_) {
-                  if (_passwordError != null) {
-                    setState(() => _passwordError = null);
-                  }
+                  setState(() {
+                    if (_passwordError != null) {
+                      _passwordError = null;
+                    }
+                  });
                 },
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              _PasswordRequirementsChecklist(
+                requirements: PasswordValidator.evaluate(
+                  _passwordController.text,
+                ),
               ),
 
               const SizedBox(height: AppSpacing.lg),
@@ -241,8 +251,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               ),
               const SizedBox(height: AppSpacing.md),
 
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     'Sudah punya akun?',
@@ -280,6 +291,85 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _PasswordRequirementsChecklist extends StatelessWidget {
+  final PasswordRequirements requirements;
+
+  const _PasswordRequirementsChecklist({required this.requirements});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _RequirementRow(
+            label: 'Minimal ${PasswordValidator.minLength} karakter',
+            met: requirements.hasMinLength,
+          ),
+          const SizedBox(height: AppSpacing.xxs),
+          _RequirementRow(
+            label: 'Mengandung angka (0-9)',
+            met: requirements.hasDigit,
+          ),
+          const SizedBox(height: AppSpacing.xxs),
+          _RequirementRow(
+            label: 'Mengandung simbol (!@#\$% dll.)',
+            met: requirements.hasSymbol,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RequirementRow extends StatelessWidget {
+  final String label;
+  final bool met;
+
+  const _RequirementRow({required this.label, required this.met});
+
+  @override
+  Widget build(BuildContext context) {
+    final statusText = met ? 'Terpenuhi' : 'Belum terpenuhi';
+    return Semantics(
+      label: '$statusText: $label',
+      excludeSemantics: true,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Icon(
+            met
+                ? Icons.check_circle_rounded
+                : Icons.radio_button_unchecked_rounded,
+            size: 16,
+            color: met ? AppColors.primary : AppColors.textMuted,
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(
+            child: Text(
+              label,
+              style: AppTypography.caption.copyWith(
+                fontSize: 12,
+                fontWeight: met ? FontWeight.w600 : FontWeight.w400,
+                color: met ? AppColors.primary : AppColors.textMuted,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

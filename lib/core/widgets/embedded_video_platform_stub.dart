@@ -10,3 +10,11 @@ Widget? buildWebEmbeddedVideo({
 }) {
   return null;
 }
+
+/// Non-web stub: returns false because mobile platforms seek via `WebViewController`.
+bool seekWebEmbeddedVideo(String viewId, int deltaSeconds) {
+  return false;
+}
+
+/// Non-web stub: no-op cleanup.
+void disposeWebEmbeddedVideo(String viewId) {}

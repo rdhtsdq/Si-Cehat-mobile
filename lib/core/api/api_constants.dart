@@ -75,6 +75,7 @@ class ApiConstants {
   static const String authRegister = '/api/auth/register';
   static const String authLogout = '/api/auth/logout';
   static const String authMe = '/api/auth/me';
+  static const String authDeleteAccount = '/api/auth/account';
 
   // Parent / Family endpoints
   static const String parentProfile = '/api/parent/profile';

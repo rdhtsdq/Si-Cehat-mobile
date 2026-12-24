@@ -17,13 +17,17 @@ import 'embedded_video_platform_stub.dart'
 /// mobile (via `webview_flutter`) and Flutter Web (via native HTML5 `<video>`
 /// or `<iframe>`).
 class YouTubeEmbeddedPlayer extends StatefulWidget {
+  static const int defaultSeekStepSeconds = 10;
+
   final String videoUrl;
   final String? videoId;
   final String? mediaType;
   final String? title;
   final String? fallbackThumbnail;
   final bool startPlaying;
+  final int seekStepSeconds;
   final VoidCallback? onPlaybackStarted;
+  final ValueChanged<int>? onSeekRequested;
 
   const YouTubeEmbeddedPlayer({
     super.key,
@@ -33,8 +37,162 @@ class YouTubeEmbeddedPlayer extends StatefulWidget {
     this.title,
     this.fallbackThumbnail,
     this.startPlaying = false,
+    this.seekStepSeconds = defaultSeekStepSeconds,
     this.onPlaybackStarted,
+    this.onSeekRequested,
   });
+
+  /// Builds the HTML document used in mobile WebViews for direct HTML5 videos,
+  /// exposing `window.siCehatSeekBy(deltaSeconds)` for forward/backward seek.
+  @visibleForTesting
+  static String buildDirectVideoHtml({
+    required String playbackUrl,
+    String? thumbnailUrl,
+  }) {
+    final escapedUrl = const HtmlEscape().convert(playbackUrl);
+    final escapedPoster = thumbnailUrl != null && thumbnailUrl.isNotEmpty
+        ? ' poster="${const HtmlEscape().convert(thumbnailUrl)}"'
+        : '';
+    return '''
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; background-color: #000; }
+    html, body { width: 100%; height: 100%; overflow: hidden; display: flex; justify-content: center; align-items: center; }
+    video { width: 100%; height: 100%; object-fit: contain; background-color: #000; }
+  </style>
+</head>
+<body>
+  <video id="sicehat-video" src="$escapedUrl"$escapedPoster controls autoplay playsinline preload="metadata"></video>
+  <script>
+    window.siCehatSeekBy = function(delta) {
+      var video = document.getElementById('sicehat-video') || document.querySelector('video');
+      if (!video) return false;
+      var current = Number(video.currentTime) || 0;
+      var target = current + delta;
+      if (target < 0) target = 0;
+      if (isFinite(video.duration) && video.duration > 0 && target > video.duration) {
+        target = video.duration;
+      }
+      video.currentTime = target;
+      return true;
+    };
+  </script>
+</body>
+</html>
+''';
+  }
+
+  /// Builds the HTML document used in mobile WebViews for iframe embeds
+  /// (YouTube, Vimeo, etc.), exposing `window.siCehatSeekBy(deltaSeconds)`.
+  @visibleForTesting
+  static String buildEmbedIframeHtml({
+    required String playbackUrl,
+    required VideoSourceKind kind,
+  }) {
+    final escapedEmbed = const HtmlEscape().convert(playbackUrl);
+    final provider = kind == VideoSourceKind.youtube
+        ? 'youtube'
+        : (kind == VideoSourceKind.vimeo ? 'vimeo' : 'other');
+    return '''
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; background-color: #000; }
+    html, body { width: 100%; height: 100%; overflow: hidden; display: flex; justify-content: center; align-items: center; }
+    iframe { width: 100%; height: 100%; border: none; }
+  </style>
+</head>
+<body>
+  <iframe
+    id="sicehat-embed"
+    src="$escapedEmbed"
+    frameborder="0"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+    allowfullscreen>
+  </iframe>
+  <script>
+    (function() {
+      var provider = '$provider';
+      var iframe = document.getElementById('sicehat-embed');
+      var currentTime = 0;
+      var duration = 0;
+      var subscribed = false;
+
+      function postToIframe(payload) {
+        if (!iframe || !iframe.contentWindow) return;
+        iframe.contentWindow.postMessage(JSON.stringify(payload), '*');
+      }
+
+      function subscribe() {
+        if (provider === 'youtube') {
+          postToIframe({ event: 'listening', id: 1, channel: 'widget' });
+        } else if (provider === 'vimeo') {
+          postToIframe({ method: 'addEventListener', value: 'timeupdate' });
+        }
+      }
+
+      window.addEventListener('message', function(event) {
+        var data = event.data;
+        if (typeof data === 'string') {
+          try { data = JSON.parse(data); } catch (e) { return; }
+        }
+        if (!data || typeof data !== 'object') return;
+        if (provider === 'youtube') {
+          if (data.info && typeof data.info.currentTime === 'number') {
+            currentTime = data.info.currentTime;
+            subscribed = true;
+          }
+          if (data.info && typeof data.info.duration === 'number') {
+            duration = data.info.duration;
+          }
+        } else if (provider === 'vimeo') {
+          if (data.event === 'ready') {
+            subscribe();
+          } else if (data.event === 'timeupdate' && data.data) {
+            if (typeof data.data.seconds === 'number') {
+              currentTime = data.data.seconds;
+              subscribed = true;
+            }
+            if (typeof data.data.duration === 'number') {
+              duration = data.data.duration;
+            }
+          }
+        }
+      });
+
+      if (iframe) {
+        iframe.addEventListener('load', function() {
+          subscribe();
+          setTimeout(function() { if (!subscribed) subscribe(); }, 600);
+          setTimeout(function() { if (!subscribed) subscribe(); }, 1500);
+        });
+      }
+
+      window.siCehatSeekBy = function(delta) {
+        var target = currentTime + delta;
+        if (target < 0) target = 0;
+        if (duration > 0 && target > duration) target = duration;
+        currentTime = target;
+        if (provider === 'youtube') {
+          postToIframe({ event: 'command', func: 'seekTo', args: [target, true] });
+          return true;
+        } else if (provider === 'vimeo') {
+          postToIframe({ method: 'setCurrentTime', value: target });
+          return true;
+        }
+        return false;
+      };
+    })();
+  </script>
+</body>
+</html>
+''';
+  }
 
   @override
   State<YouTubeEmbeddedPlayer> createState() => _YouTubeEmbeddedPlayerState();
@@ -46,6 +204,9 @@ class _YouTubeEmbeddedPlayerState extends State<YouTubeEmbeddedPlayer> {
   WebViewController? _webViewController;
   String? _webElementViewId;
   Timer? _webLoadFallbackTimer;
+  Timer? _seekFeedbackTimer;
+  int _accumulatedSeekDelta = 0;
+  String? _seekFeedbackText;
   bool _isPlaying = false;
   bool _isLoading = true;
   bool _hasError = false;
@@ -79,6 +240,10 @@ class _YouTubeEmbeddedPlayerState extends State<YouTubeEmbeddedPlayer> {
   @override
   void dispose() {
     _webLoadFallbackTimer?.cancel();
+    _seekFeedbackTimer?.cancel();
+    if (_webElementViewId != null) {
+      disposeWebEmbeddedVideo(_webElementViewId!);
+    }
     super.dispose();
   }
 
@@ -146,54 +311,19 @@ class _YouTubeEmbeddedPlayerState extends State<YouTubeEmbeddedPlayer> {
         );
 
       if (source.isDirectVideo) {
-        final escapedUrl = const HtmlEscape().convert(source.playbackUrl);
-        final escapedPoster = source.thumbnailUrl != null &&
-                source.thumbnailUrl!.isNotEmpty
-            ? ' poster="${const HtmlEscape().convert(source.thumbnailUrl!)}"'
-            : '';
-        final videoHtml = '''
-<!DOCTYPE html>
-<html>
-<head>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; background-color: #000; }
-    html, body { width: 100%; height: 100%; overflow: hidden; display: flex; justify-content: center; align-items: center; }
-    video { width: 100%; height: 100%; object-fit: contain; background-color: #000; }
-  </style>
-</head>
-<body>
-  <video src="$escapedUrl"$escapedPoster controls autoplay playsinline preload="metadata"></video>
-</body>
-</html>
-''';
+        final videoHtml = YouTubeEmbeddedPlayer.buildDirectVideoHtml(
+          playbackUrl: source.playbackUrl,
+          thumbnailUrl: source.thumbnailUrl,
+        );
         final origin = _originForUrl(source.playbackUrl);
         controller.loadHtmlString(videoHtml, baseUrl: origin);
       } else if (source.kind == VideoSourceKind.webEmbed) {
         controller.loadRequest(Uri.parse(source.playbackUrl));
       } else {
-        final escapedEmbed = const HtmlEscape().convert(source.playbackUrl);
-        final embedHtml = '''
-<!DOCTYPE html>
-<html>
-<head>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; background-color: #000; }
-    html, body { width: 100%; height: 100%; overflow: hidden; display: flex; justify-content: center; align-items: center; }
-    iframe { width: 100%; height: 100%; border: none; }
-  </style>
-</head>
-<body>
-  <iframe
-    src="$escapedEmbed"
-    frameborder="0"
-    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-    allowfullscreen>
-  </iframe>
-</body>
-</html>
-''';
+        final embedHtml = YouTubeEmbeddedPlayer.buildEmbedIframeHtml(
+          playbackUrl: source.playbackUrl,
+          kind: source.kind,
+        );
         controller.loadHtmlString(
           embedHtml,
           baseUrl: _originForUrl(source.playbackUrl),
@@ -219,12 +349,58 @@ class _YouTubeEmbeddedPlayerState extends State<YouTubeEmbeddedPlayer> {
 
   void _stopEmbeddedPlayer() {
     _webLoadFallbackTimer?.cancel();
+    _seekFeedbackTimer?.cancel();
+    if (_webElementViewId != null) {
+      disposeWebEmbeddedVideo(_webElementViewId!);
+    }
     setState(() {
       _isPlaying = false;
       _isLoading = false;
       _hasError = false;
       _webViewController = null;
       _webElementViewId = null;
+      _accumulatedSeekDelta = 0;
+      _seekFeedbackText = null;
+    });
+  }
+
+  Future<void> _seekBy(int deltaSeconds) async {
+    widget.onSeekRequested?.call(deltaSeconds);
+
+    if (kIsWeb) {
+      if (_webElementViewId != null) {
+        seekWebEmbeddedVideo(_webElementViewId!, deltaSeconds);
+      }
+    } else {
+      try {
+        await _webViewController?.runJavaScript(
+          'if (window.siCehatSeekBy) { window.siCehatSeekBy($deltaSeconds); }',
+        );
+      } catch (e) {
+        debugPrint('[EduVideoPlayer] Seek error: $e');
+      }
+    }
+
+    if (!mounted) return;
+    _seekFeedbackTimer?.cancel();
+    final sameDirection =
+        (_accumulatedSeekDelta > 0 && deltaSeconds > 0) ||
+            (_accumulatedSeekDelta < 0 && deltaSeconds < 0);
+    final nextDelta = sameDirection
+        ? _accumulatedSeekDelta + deltaSeconds
+        : deltaSeconds;
+    final prefix = nextDelta > 0 ? '+' : '';
+    setState(() {
+      _accumulatedSeekDelta = nextDelta;
+      _seekFeedbackText = '$prefix$nextDelta detik';
+    });
+    _seekFeedbackTimer = Timer(const Duration(milliseconds: 1100), () {
+      if (mounted) {
+        setState(() {
+          _accumulatedSeekDelta = 0;
+          _seekFeedbackText = null;
+        });
+      }
     });
   }
 
@@ -297,9 +473,12 @@ class _YouTubeEmbeddedPlayerState extends State<YouTubeEmbeddedPlayer> {
         ],
       ),
       clipBehavior: Clip.antiAlias,
-      child: AspectRatio(
-        aspectRatio: 16 / 9,
-        child: Stack(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AspectRatio(
+            aspectRatio: 16 / 9,
+            child: Stack(
           alignment: Alignment.center,
           children: [
             // 1A. ACTIVE WEB NATIVE PLAYER (HTML5 <video> / <iframe>)
@@ -729,7 +908,171 @@ class _YouTubeEmbeddedPlayerState extends State<YouTubeEmbeddedPlayer> {
                   ],
                 ),
               ),
-          ],
+            ],
+          ),
+        ),
+        if (_isPlaying && !_hasError && source.supportsSeek)
+          VideoSeekControlBar(
+            stepSeconds: widget.seekStepSeconds,
+            feedbackText: _seekFeedbackText,
+            onBackward: () => _seekBy(-widget.seekStepSeconds),
+            onForward: () => _seekBy(widget.seekStepSeconds),
+          ),
+      ],
+    ),
+  );
+  }
+}
+
+class VideoSeekControlBar extends StatelessWidget {
+  final int stepSeconds;
+  final String? feedbackText;
+  final VoidCallback onBackward;
+  final VoidCallback onForward;
+
+  const VideoSeekControlBar({
+    super.key,
+    required this.stepSeconds,
+    required this.feedbackText,
+    required this.onBackward,
+    required this.onForward,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: const BoxDecoration(
+        color: Color(0xFF141E1C),
+        border: Border(
+          top: BorderSide(color: Colors.white12, width: 1),
+        ),
+      ),
+      child: Row(
+        children: [
+          _SeekActionButton(
+            icon: stepSeconds == 10
+                ? Icons.replay_10_rounded
+                : Icons.fast_rewind_rounded,
+            label: '-${stepSeconds}d',
+            tooltip: 'Mundur $stepSeconds Detik',
+            onTap: onBackward,
+          ),
+          Expanded(
+            child: Center(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 180),
+                child: feedbackText != null
+                    ? Container(
+                        key: ValueKey(feedbackText),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.25),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: AppColors.primarySoft.withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: Text(
+                          feedbackText!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.primarySoft,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      )
+                    : Text(
+                        'Kontrol durasi',
+                        key: const ValueKey('idle'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.65),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+              ),
+            ),
+          ),
+          _SeekActionButton(
+            icon: stepSeconds == 10
+                ? Icons.forward_10_rounded
+                : Icons.fast_forward_rounded,
+            label: '+${stepSeconds}d',
+            tooltip: 'Maju $stepSeconds Detik',
+            iconAfterLabel: true,
+            onTap: onForward,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SeekActionButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String tooltip;
+  final bool iconAfterLabel;
+  final VoidCallback onTap;
+
+  const _SeekActionButton({
+    required this.icon,
+    required this.label,
+    required this.tooltip,
+    this.iconAfterLabel = false,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final iconWidget = Icon(icon, size: 20, color: Colors.white);
+    final labelWidget = Text(
+      label,
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+
+    return Semantics(
+      button: true,
+      label: tooltip,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: tooltip,
+        child: Material(
+          color: Colors.white.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(999),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(999),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 38, minWidth: 74),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: iconAfterLabel
+                      ? [labelWidget, const SizedBox(width: 4), iconWidget]
+                      : [iconWidget, const SizedBox(width: 4), labelWidget],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

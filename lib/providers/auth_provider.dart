@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/api/api_client.dart';
 import '../core/api/api_constants.dart';
+import '../core/database/database_helper.dart';
 import '../core/services/push_notification_service.dart';
 
 class AuthProvider extends ChangeNotifier {
-  final ApiClient _apiClient = ApiClient.instance;
+  final ApiClient _apiClient;
 
   bool _isLoading = true;
   bool _hasSeenOnboarding = false;
@@ -22,7 +23,8 @@ class AuthProvider extends ChangeNotifier {
   String? get currentUserEmail => _currentUserEmail;
   String? get currentUserName => _currentUserName;
 
-  AuthProvider() {
+  AuthProvider({ApiClient? apiClient})
+      : _apiClient = apiClient ?? ApiClient.instance {
     _initFuture = _loadState();
   }
 
@@ -270,6 +272,91 @@ class AuthProvider extends ChangeNotifier {
     _currentUserName = null;
     _currentUserEmail = null;
     notifyListeners();
+    try {
+      await _apiClient.clearAuth();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('is_logged_in', false);
+      await prefs.setBool('is_demo_mode', false);
+    } catch (_) {}
+  }
+
+  /// Permanently deletes the current user's account via
+  /// `DELETE /api/auth/account` with password confirmation.
+  ///
+  /// In demo mode, resets local demo data and clears the local session
+  /// without calling the backend.
+  Future<Map<String, dynamic>> deleteAccount({String password = ''}) async {
+    if (_isDemoMode) {
+      _isLoading = true;
+      notifyListeners();
+      try {
+        await DatabaseHelper.instance.resetDemoData();
+      } catch (e) {
+        debugPrint('[AuthProvider] Demo reset error during deleteAccount: $e');
+      }
+      await _clearLocalSession();
+      _isLoading = false;
+      notifyListeners();
+      return {
+        'success': true,
+        'message': 'Data akun demo berhasil dihapus.',
+      };
+    }
+
+    final trimmedPassword = password.trim();
+    if (trimmedPassword.isEmpty) {
+      return {
+        'success': false,
+        'message': 'Password wajib diisi untuk konfirmasi penghapusan akun.',
+      };
+    }
+
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      final response = await _apiClient.delete(
+        ApiConstants.authDeleteAccount,
+        body: {'password': trimmedPassword},
+      );
+
+      if (response.isSuccess) {
+        try {
+          await PushNotificationService.instance.unregisterDevice();
+        } catch (_) {}
+
+        await _clearLocalSession();
+        _isLoading = false;
+        notifyListeners();
+        return {
+          'success': true,
+          'message': 'Akun Anda telah dihapus permanen.',
+        };
+      }
+
+      _isLoading = false;
+      notifyListeners();
+      return {
+        'success': false,
+        'message': response.errorMessage ??
+            'Gagal menghapus akun. Periksa kembali password Anda.',
+        'isOffline': response.isOffline,
+      };
+    } catch (e) {
+      _isLoading = false;
+      notifyListeners();
+      return {
+        'success': false,
+        'message': 'Gagal menghapus akun: $e',
+      };
+    }
+  }
+
+  Future<void> _clearLocalSession() async {
+    _isLoggedIn = false;
+    _isDemoMode = false;
+    _currentUserName = null;
+    _currentUserEmail = null;
     try {
       await _apiClient.clearAuth();
       final prefs = await SharedPreferences.getInstance();

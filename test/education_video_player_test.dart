@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:si_cehat_mobile/core/api/api_constants.dart';
 import 'package:si_cehat_mobile/core/theme/app_theme.dart';
 import 'package:si_cehat_mobile/core/utils/video_source_resolver.dart';
+import 'package:si_cehat_mobile/core/widgets/youtube_embedded_player.dart';
 import 'package:si_cehat_mobile/data/models/education_model.dart';
 import 'package:si_cehat_mobile/screens/education/education_detail_screen.dart';
 
@@ -245,6 +246,122 @@ void main() {
         find.text('Tautan video tidak valid atau belum tersedia.'),
         findsOneWidget,
       );
+    });
+  });
+
+  group('Education video forward & backward seek support', () {
+    test('reports supportsSeek accurately by video source kind', () {
+      expect(
+        VideoSourceResolver.resolve(
+          videoUrl: 'https://cdn.example.com/videos/gizi.mp4',
+        ).supportsSeek,
+        isTrue,
+      );
+      expect(
+        VideoSourceResolver.resolve(
+          videoUrl: 'https://youtu.be/dQw4w9WgXcQ',
+        ).supportsSeek,
+        isTrue,
+      );
+      expect(
+        VideoSourceResolver.resolve(
+          videoUrl: 'https://vimeo.com/76979871',
+        ).supportsSeek,
+        isTrue,
+      );
+      expect(
+        VideoSourceResolver.resolve(
+          videoUrl: 'https://drive.google.com/file/d/1aBcDeFgHiJ/view',
+        ).supportsSeek,
+        isFalse,
+      );
+      expect(
+        VideoSourceResolver.resolve(
+          videoUrl: 'https://edukasi.kemkes.go.id/video/piring-makanku',
+        ).supportsSeek,
+        isFalse,
+      );
+    });
+
+    test('builds HTML seek bridges for direct video, YouTube, and Vimeo', () {
+      final directHtml = YouTubeEmbeddedPlayer.buildDirectVideoHtml(
+        playbackUrl: 'https://cdn.example.com/videos/gizi.mp4',
+        thumbnailUrl: 'https://cdn.example.com/thumbs/gizi.jpg',
+      );
+      expect(directHtml, contains('id="sicehat-video"'));
+      expect(directHtml, contains('window.siCehatSeekBy'));
+      expect(directHtml, contains('video.currentTime = target'));
+
+      final ytHtml = YouTubeEmbeddedPlayer.buildEmbedIframeHtml(
+        playbackUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?enablejsapi=1',
+        kind: VideoSourceKind.youtube,
+      );
+      expect(ytHtml, contains("var provider = 'youtube'"));
+      expect(ytHtml, contains("func: 'seekTo'"));
+      expect(ytHtml, contains('window.siCehatSeekBy'));
+
+      final vimeoHtml = YouTubeEmbeddedPlayer.buildEmbedIframeHtml(
+        playbackUrl: 'https://player.vimeo.com/video/76979871?autoplay=1',
+        kind: VideoSourceKind.vimeo,
+      );
+      expect(vimeoHtml, contains("var provider = 'vimeo'"));
+      expect(vimeoHtml, contains("method: 'setCurrentTime'"));
+      expect(vimeoHtml, contains('window.siCehatSeekBy'));
+    });
+
+    testWidgets('VideoSeekControlBar invokes backward/forward callbacks and fits 360px at 1.3x', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+        tester.platformDispatcher.clearTextScaleFactorTestValue();
+      });
+
+      final events = <int>[];
+      String? feedback;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) => VideoSeekControlBar(
+                stepSeconds: 10,
+                feedbackText: feedback,
+                onBackward: () {
+                  events.add(-10);
+                  setState(() => feedback = '-10 detik');
+                },
+                onForward: () {
+                  events.add(10);
+                  setState(() => feedback = '+10 detik');
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byIcon(Icons.replay_10_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.forward_10_rounded), findsOneWidget);
+      expect(find.text('-10d'), findsOneWidget);
+      expect(find.text('+10d'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Mundur 10 Detik'));
+      await tester.pumpAndSettle();
+      expect(events, [-10]);
+      expect(find.text('-10 detik'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Maju 10 Detik'));
+      await tester.pumpAndSettle();
+      expect(events, [-10, 10]);
+      expect(find.text('+10 detik'), findsOneWidget);
+
+      expect(tester.takeException(), isNull);
     });
   });
 }
