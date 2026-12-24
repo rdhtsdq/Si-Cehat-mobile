@@ -19,6 +19,7 @@ class HabitLogView extends ConsumerStatefulWidget {
 
 class _HabitLogViewState extends ConsumerState<HabitLogView> {
   DateTime _currentDate = DateTime.now();
+  String _sourceFilter = 'all'; // 'all' | 'child' | 'parent'
 
   @override
   void initState() {
@@ -105,6 +106,8 @@ class _HabitLogViewState extends ConsumerState<HabitLogView> {
         return AppIconAssets.recipes;
       case 'Istirahat':
         return AppIconAssets.sleep;
+      case 'Kebiasaan Sehat':
+        return AppIconAssets.activity;
       default:
         return AppIconAssets.activity;
     }
@@ -118,6 +121,8 @@ class _HabitLogViewState extends ConsumerState<HabitLogView> {
         return Icons.restaurant_outlined;
       case 'Istirahat':
         return Icons.bedtime_outlined;
+      case 'Kebiasaan Sehat':
+        return Icons.verified_outlined;
       default:
         return Icons.directions_run_rounded;
     }
@@ -140,6 +145,11 @@ class _HabitLogViewState extends ConsumerState<HabitLogView> {
           background: AppColors.primarySoft,
           foreground: AppColors.primary,
         );
+      case 'Kebiasaan Sehat':
+        return (
+          background: AppColors.primarySoft2,
+          foreground: AppColors.primaryDark,
+        );
       default:
         return (
           background: AppColors.chipNeutralBg,
@@ -160,7 +170,12 @@ class _HabitLogViewState extends ConsumerState<HabitLogView> {
     final profileProv = ref.watch(profileProvider);
     final child = profileProv.activeChild;
 
-    final activities = trackerProv.activities;
+    final allActivities = trackerProv.activities;
+    final activities = _sourceFilter == 'child'
+        ? allActivities.where((a) => a.isFromChild).toList()
+        : (_sourceFilter == 'parent'
+            ? allActivities.where((a) => !a.isFromChild).toList()
+            : allActivities);
     final totalMins = trackerProv.totalActiveMinutes;
     final percentage = trackerProv.activityPercentage;
     final waterGlasses = trackerProv.waterGlasses;
@@ -192,6 +207,28 @@ class _HabitLogViewState extends ConsumerState<HabitLogView> {
                   color: AppColors.primary,
                 ),
               ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Wrap(
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
+          children: [
+            ChoiceChip(
+              label: const Text('Semua'),
+              selected: _sourceFilter == 'all',
+              onSelected: (_) => setState(() => _sourceFilter = 'all'),
+            ),
+            ChoiceChip(
+              label: const Text('Dicatat Anak'),
+              selected: _sourceFilter == 'child',
+              onSelected: (_) => setState(() => _sourceFilter = 'child'),
+            ),
+            ChoiceChip(
+              label: const Text('Orang Tua'),
+              selected: _sourceFilter == 'parent',
+              onSelected: (_) => setState(() => _sourceFilter = 'parent'),
+            ),
           ],
         ),
         const SizedBox(height: AppSpacing.xs),
@@ -490,6 +527,14 @@ class _HabitLogViewState extends ConsumerState<HabitLogView> {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
+                      if (act.isFromChild)
+                        StatusBadge(
+                          label: 'Dicatat Anak',
+                          icon: Icons.star_rounded,
+                          background: AppColors.primarySoft2,
+                          foreground: AppColors.primaryDark,
+                          borderColor: null,
+                        ),
                       if (act.intensity.isNotEmpty &&
                           act.category == 'Aktivitas Fisik')
                         StatusBadge(

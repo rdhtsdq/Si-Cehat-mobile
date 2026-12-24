@@ -7,6 +7,7 @@ import '../../core/theme/app_tokens.dart';
 import '../../core/widgets/avatar_image.dart';
 import '../../core/widgets/section_header.dart';
 import '../../providers/app_providers.dart';
+import '../child/child_shell_screen.dart';
 import '../consultation/consultation_screen.dart';
 import '../consultation/notification_center_screen.dart';
 import '../community/community_screen.dart';
@@ -20,6 +21,7 @@ import '../profile/child_profile_setup_screen.dart';
 import '../profile/mother_profile_screen.dart';
 import '../reminder/reminder_screen.dart';
 import '../screening/screening_step1_screen.dart';
+import 'widgets/child_activity_summary_card.dart';
 import 'widgets/home_menu_tile.dart';
 import 'widgets/nutrition_daily_card.dart';
 import 'widgets/risk_meter_card.dart';
@@ -108,6 +110,20 @@ class HomeScreen extends ConsumerWidget {
                     onTap: () => _openScreeningFlow(context, ref),
                   ),
                   if (activeChild != null) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    ChildActivitySummaryCard(
+                      childName: activeChild.name,
+                      childActivityCount: tracker.childActivityCount,
+                      waterGlasses: tracker.waterGlasses,
+                      onOpenTracker: () => onNavigateTab?.call(1),
+                      onOpenChildMode: () {
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(
+                            builder: (_) => const ChildShellScreen(),
+                          ),
+                        );
+                      },
+                    ),
                     const SizedBox(height: AppSpacing.md),
                     NutritionDailyCard(
                       childId: activeChild.id?.toString(),

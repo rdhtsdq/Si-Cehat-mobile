@@ -7,9 +7,11 @@ import '../../core/theme/app_tokens.dart';
 import '../../core/widgets/app_brand_icon.dart';
 import '../../core/widgets/avatar_image.dart';
 import '../../core/widgets/section_header.dart';
+import '../../providers/app_mode_provider.dart';
 import '../../providers/app_providers.dart';
 import '../auth/login_screen.dart';
 import '../auth/privacy_sheet.dart';
+import '../child/child_shell_screen.dart';
 import 'child_manage_sheet.dart';
 import 'child_profile_screen.dart';
 import 'delete_account_sheet.dart';
@@ -200,6 +202,23 @@ class ProfileSelectScreen extends ConsumerWidget {
                   AppListGroup(
                     children: [
                       AppListTile(
+                        icon: Icons.child_care_rounded,
+                        iconAssetPath: AppIconAssets.child ?? AppIconAssets.activity,
+                        iconBackground: AppColors.primarySoft,
+                        iconForeground: AppColors.primary,
+                        title: 'Buka Mode Anak',
+                        subtitle: 'Petualangan Sehat, Kebun Gizi & Cerita',
+                        onTap: () => _openChildMode(context, ref),
+                      ),
+                      AppListTile(
+                        icon: Icons.pin_outlined,
+                        title: 'PIN Mode Orang Tua',
+                        subtitle: ref.watch(appModeProvider).hasPin
+                            ? 'PIN 4-digit aktif'
+                            : 'Belum disetel (pakai soal hitung)',
+                        onTap: () => _configurePin(context, ref),
+                      ),
+                      AppListTile(
                         icon: Icons.group_add_outlined,
                         iconAssetPath: AppIconAssets.community,
                         title: 'Ganti / Tambah Anak',
@@ -277,6 +296,76 @@ class ProfileSelectScreen extends ConsumerWidget {
       showDragHandle: true,
       builder: (_) => const ChildManageSheet(),
     );
+  }
+
+  Future<void> _openChildMode(BuildContext context, WidgetRef ref) async {
+    await ref.read(appModeProvider).setMode(AppMode.child);
+    if (!context.mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => const ChildShellScreen()),
+    );
+  }
+
+  Future<void> _configurePin(BuildContext context, WidgetRef ref) async {
+    final modeProv = ref.read(appModeProvider);
+    final controller = TextEditingController();
+    String? error;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (dialogCtx, setState) => AlertDialog(
+          title: const Text('PIN Mode Orang Tua'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Setel 4 digit angka untuk melindungi pintu keluar dari Mode Anak.',
+                style: AppTypography.body,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              TextField(
+                controller: controller,
+                keyboardType: TextInputType.number,
+                obscureText: true,
+                maxLength: 4,
+                decoration: InputDecoration(
+                  labelText: 'PIN 4 Digit',
+                  errorText: error,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            if (modeProv.hasPin)
+              TextButton(
+                onPressed: () async {
+                  await modeProv.clearPin();
+                  if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
+                },
+                child: const Text('Hapus PIN'),
+              ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                final pin = controller.text.trim();
+                if (pin.length != 4 || int.tryParse(pin) == null) {
+                  setState(() => error = 'PIN harus 4 digit angka');
+                  return;
+                }
+                await modeProv.setPin(pin);
+                if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
+              },
+              child: const Text('Simpan'),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
   }
 
   Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
