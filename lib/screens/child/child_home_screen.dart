@@ -4,9 +4,9 @@ import '../../core/theme/app_tokens.dart';
 import '../../core/theme/child_theme.dart';
 import '../../providers/app_providers.dart';
 import '../education/playlab_game_screen.dart';
+import 'buku_cerita_web_screen.dart';
 import 'kebun_gizi_web_screen.dart';
 import 'move_active_screen.dart';
-import 'story_library_screen.dart';
 import 'sugar_detective_screen.dart';
 
 class ChildHomeScreen extends ConsumerWidget {
@@ -67,10 +67,10 @@ class ChildHomeScreen extends ConsumerWidget {
                     emoji: '📖',
                     title: 'Buku Cerita',
                     subtitle:
-                        '50 kisah detektif sehat bersama Rara & Dito (${edu.completedStoryIds.length}/50)',
+                        '15 kisah bercabang detektif sehat bersama Rara & Dito',
                     bg: ChildColors.storyBg,
                     accent: ChildColors.storyTeal,
-                    onTap: () => _push(context, const StoryLibraryScreen()),
+                    onTap: () => _push(context, const BukuCeritaWebScreen()),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   _AdventureCard(

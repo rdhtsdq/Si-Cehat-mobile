@@ -4,9 +4,9 @@ import '../../core/theme/app_tokens.dart';
 import '../../core/theme/child_theme.dart';
 import '../../providers/app_providers.dart';
 import '../education/playlab_game_screen.dart';
+import 'buku_cerita_web_screen.dart';
 import 'kebun_gizi_web_screen.dart';
 import 'move_active_screen.dart';
-import 'story_library_screen.dart';
 import 'sugar_detective_screen.dart';
 
 class ChildPlayHubScreen extends ConsumerWidget {
@@ -77,11 +77,11 @@ class ChildPlayHubScreen extends ConsumerWidget {
                   _HubTile(
                     emoji: '📖',
                     title: 'Buku Cerita',
-                    badge: '${edu.completedStoryIds.length}/50 Selesai',
-                    description: 'Pecahkan 50 misteri makanan & kesehatan bersama Rara & Dito.',
+                    badge: '15 Cerita Bercabang',
+                    description: 'Pecahkan misteri gizi bercabang bersama Rara & Dito.',
                     bg: ChildColors.storyBg,
                     accent: ChildColors.storyTeal,
-                    onTap: () => _push(context, const StoryLibraryScreen()),
+                    onTap: () => _push(context, const BukuCeritaWebScreen()),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   _HubTile(
