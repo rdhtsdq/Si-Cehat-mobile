@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../core/theme/child_theme.dart';
 import '../../data/child_sugar_catalog.dart';
@@ -52,7 +51,7 @@ class _SugarDetectiveScreenState extends ConsumerState<SugarDetectiveScreen> {
                 Text(
                   '${edu.solvedSugarIds.length}/12 terpecahkan',
                   style: ChildTypography.caption.copyWith(
-                    color: AppColors.primary,
+                    color: ChildColors.primary,
                   ),
                 ),
               ],
@@ -103,7 +102,7 @@ class _SugarDetectiveScreenState extends ConsumerState<SugarDetectiveScreen> {
               Container(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
-                  color: isCorrect ? ChildColors.gardenBg : AppColors.primarySoft,
+                  color: isCorrect ? ChildColors.gardenBg : ChildColors.softOrange,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: isCorrect
@@ -175,7 +174,7 @@ class _SugarOptionCard extends StatelessWidget {
 
     return Material(
       color: selected
-          ? (isHealthier ? ChildColors.gardenBg : AppColors.primarySoft)
+          ? (isHealthier ? ChildColors.gardenBg : ChildColors.softOrange)
           : ChildColors.paper,
       borderRadius: BorderRadius.circular(ChildSizes.cardRadius),
       child: InkWell(
@@ -203,7 +202,7 @@ class _SugarOptionCard extends StatelessWidget {
                         style: ChildTypography.caption.copyWith(
                           color: isHealthier
                               ? ChildColors.gardenGreen
-                              : AppColors.primaryDark,
+                              : ChildColors.primaryDeep,
                         ),
                       ),
                       const SizedBox(height: 4),

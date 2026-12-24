@@ -1,14 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'app_colors.dart';
 import 'app_theme.dart';
+import 'app_tokens.dart';
 
-/// Playful "Warm Tangerine & Cream" tokens for Child Mode.
+/// Playful "Warm Orange & Cream" tokens for Child Mode.
 ///
 /// All foreground/background pairs are verified to meet WCAG AA (>= 4.5:1)
 /// so text remains legible for children, parents, and older caregivers.
 class ChildColors {
   const ChildColors._();
+
+  static const Color primary = Color(0xFFC44D12);
+  static const Color primaryDeep = Color(0xFF8F3408);
+  static const Color softOrange = Color(0xFFFFF0DB);
+  static const Color softOrange2 = Color(0xFFFFE4C4);
+  static const Color onPrimary = Color(0xFFFFFFFF);
+  static const Color headerSubtitle = Color(0xFFFFE8D4);
 
   static const Color tangerine = Color(0xFFFF8A2B);
   static const Color tangerineDark = Color(0xFFC44D12);
@@ -78,12 +85,27 @@ class ChildTheme {
     return base.copyWith(
       scaffoldBackgroundColor: ChildColors.cream,
       canvasColor: ChildColors.cream,
+      splashColor: ChildColors.softOrange,
+      highlightColor: ChildColors.softOrange.withValues(alpha: 0.6),
       colorScheme: base.colorScheme.copyWith(
-        primary: AppColors.primary,
+        primary: ChildColors.primary,
+        onPrimary: ChildColors.onPrimary,
+        primaryContainer: ChildColors.softOrange,
+        onPrimaryContainer: ChildColors.primaryDeep,
         secondary: ChildColors.tangerine,
         tertiary: ChildColors.honey,
         surface: ChildColors.paper,
         onSurface: ChildColors.ink,
+        onSurfaceVariant: ChildColors.inkMuted,
+        outline: ChildColors.border,
+      ),
+      appBarTheme: base.appBarTheme.copyWith(
+        backgroundColor: ChildColors.primary,
+        foregroundColor: ChildColors.onPrimary,
+        iconTheme: const IconThemeData(color: ChildColors.onPrimary, size: 20),
+        titleTextStyle: ChildTypography.sectionTitle.copyWith(
+          color: ChildColors.onPrimary,
+        ),
       ),
       cardTheme: CardThemeData(
         color: ChildColors.paper,
@@ -93,6 +115,30 @@ class ChildTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(ChildSizes.cardRadius),
           side: const BorderSide(color: ChildColors.border, width: 1.5),
+        ),
+      ),
+      chipTheme: base.chipTheme.copyWith(
+        backgroundColor: ChildColors.paper,
+        selectedColor: ChildColors.softOrange2,
+        side: const BorderSide(color: ChildColors.border),
+        secondaryLabelStyle: ChildTypography.caption.copyWith(
+          color: ChildColors.primaryDeep,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      inputDecorationTheme: base.inputDecorationTheme.copyWith(
+        fillColor: ChildColors.paper,
+        border: OutlineInputBorder(
+          borderRadius: AppRadius.input,
+          borderSide: const BorderSide(color: ChildColors.border, width: 1.5),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: AppRadius.input,
+          borderSide: const BorderSide(color: ChildColors.border, width: 1.5),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: AppRadius.input,
+          borderSide: const BorderSide(color: ChildColors.primary, width: 1.5),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -108,13 +154,19 @@ class ChildTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primary,
+          foregroundColor: ChildColors.primary,
           backgroundColor: ChildColors.paper,
           minimumSize: const Size(0, ChildSizes.touchTarget),
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          side: const BorderSide(color: AppColors.primary, width: 1.5),
+          side: const BorderSide(color: ChildColors.primary, width: 1.5),
           shape: const StadiumBorder(),
-          textStyle: ChildTypography.button.copyWith(color: AppColors.primary),
+          textStyle: ChildTypography.button.copyWith(color: ChildColors.primary),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: ChildColors.primary,
+          minimumSize: const Size(44, 44),
         ),
       ),
     );

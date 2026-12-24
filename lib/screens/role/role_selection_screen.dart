@@ -106,7 +106,7 @@ class RoleSelectionScreen extends ConsumerWidget {
                         ? 'Petualangan Sehat bersama ${activeChild.name}'
                         : 'Petualangan Sehat, Kebun Gizi & Cerita',
                     accent: ChildColors.tangerine,
-                    softBg: AppColors.primarySoft,
+                    softBg: ChildColors.softOrange,
                     onTap: () => _enterChildMode(context, ref),
                   ),
                   const SizedBox(height: AppSpacing.md),

@@ -50,7 +50,7 @@ void main() {
     expect(find.text('Verifikasi Orang Tua'), findsOneWidget);
   });
 
-  testWidgets('ChildPlayHubScreen displays 5 interactive modes and existing games', (tester) async {
+  testWidgets('ChildPlayHubScreen displays interactive modes without Mini Market', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(
       const ProviderScope(
@@ -66,6 +66,6 @@ void main() {
     expect(find.text('Gerak Yuk!'), findsOneWidget);
     expect(find.text('Detektif Gula'), findsOneWidget);
     expect(find.text('Piring Sehat Nimbo'), findsOneWidget);
-    expect(find.text('Mini Market'), findsOneWidget);
+    expect(find.text('Mini Market'), findsNothing);
   });
 }

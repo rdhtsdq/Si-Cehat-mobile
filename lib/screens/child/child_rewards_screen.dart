@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../core/theme/child_theme.dart';
 import '../../data/child_sugar_catalog.dart';
@@ -49,7 +48,7 @@ class ChildRewardsScreen extends ConsumerWidget {
                 AppSpacing.lg,
               ),
               decoration: const BoxDecoration(
-                color: AppColors.primary,
+                color: ChildColors.primary,
                 borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
               ),
               child: Column(
@@ -58,21 +57,21 @@ class ChildRewardsScreen extends ConsumerWidget {
                   Text(
                     child?.name ?? 'Teman Cehat',
                     style: ChildTypography.caption.copyWith(
-                      color: AppColors.headerSubtitle,
+                      color: ChildColors.headerSubtitle,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     '${edu.xp} Bintang XP',
                     style: ChildTypography.heroTitle.copyWith(
-                      color: AppColors.onPrimary,
+                      color: ChildColors.onPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     '${edu.unlockedBadgeIds.length} dari ${ChildSugarCatalog.badges.length} lencana terbuka',
                     style: ChildTypography.caption.copyWith(
-                      color: AppColors.headerSubtitle,
+                      color: ChildColors.headerSubtitle,
                     ),
                   ),
                 ],
@@ -124,7 +123,7 @@ class ChildRewardsScreen extends ConsumerWidget {
                                   fontWeight: FontWeight.w800,
                                   color: m.isCompleted
                                       ? ChildColors.gardenGreen
-                                      : AppColors.primary,
+                                      : ChildColors.primary,
                                 ),
                               ),
                             ],

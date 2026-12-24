@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/child_theme.dart';
 import '../../providers/app_providers.dart';
 import '../shell/main_shell_screen.dart';
@@ -165,7 +164,7 @@ class _ChildNavItem extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                  color: selected ? AppColors.primary : ChildColors.inkMuted,
+                  color: selected ? ChildColors.primary : ChildColors.inkMuted,
                 ),
               ),
             ],

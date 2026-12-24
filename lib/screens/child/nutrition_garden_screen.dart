@@ -242,7 +242,7 @@ class _NutritionGardenScreenState extends ConsumerState<NutritionGardenScreen> {
                         fontWeight: FontWeight.w700,
                         color: isCorrect
                             ? ChildColors.gardenGreen
-                            : AppColors.primary,
+                            : ChildColors.primary,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.md),

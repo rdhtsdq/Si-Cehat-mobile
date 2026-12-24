@@ -4,10 +4,10 @@ import 'app_colors.dart';
 import 'app_text_styles.dart';
 import 'app_tokens.dart';
 
-/// Global "Warm Orange & Cream" theme.
+/// Global "Calm Sage" theme.
 ///
 /// Component themes encode the visual rules once: pill buttons, white inputs
-/// with a warm cream border, flat cards, 24px bottom sheets and a soft slider.
+/// with a thin mint border, flat cards, 24px bottom sheets and a soft slider.
 class AppTheme {
   const AppTheme._();
 
@@ -32,8 +32,8 @@ class AppTheme {
       onSurfaceVariant: AppColors.textMuted,
       outline: AppColors.border,
       outlineVariant: AppColors.divider,
-      shadow: Color(0x262B1B12),
-      scrim: Color(0x732B1B12),
+      shadow: Color(0x261D2B29),
+      scrim: Color(0x731D2B29),
     );
 
     return ThemeData(
@@ -204,7 +204,7 @@ class AppTheme {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         labelStyle: AppTypography.title.copyWith(color: AppColors.text),
         secondaryLabelStyle: AppTypography.title.copyWith(
-          color: AppColors.primaryDark,
+          color: AppColors.primary,
           fontWeight: FontWeight.w700,
         ),
         showCheckmark: false,
@@ -226,7 +226,7 @@ class AppTheme {
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        modalBarrierColor: Color(0x732B1B12),
+        modalBarrierColor: Color(0x731D2B29),
         shape: RoundedRectangleBorder(borderRadius: AppRadius.sheet),
         dragHandleColor: AppColors.border,
         dragHandleSize: Size(36, 4),

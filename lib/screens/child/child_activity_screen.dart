@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../core/theme/child_theme.dart';
 import '../../providers/app_providers.dart';
@@ -134,7 +133,7 @@ class _ChildActivityScreenState extends ConsumerState<ChildActivityScreen> {
                 AppSpacing.lg,
               ),
               decoration: const BoxDecoration(
-                color: AppColors.primary,
+                color: ChildColors.primary,
                 borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
               ),
               child: Column(
@@ -143,14 +142,14 @@ class _ChildActivityScreenState extends ConsumerState<ChildActivityScreen> {
                   Text(
                     'Terhubung ke Mode Orang Tua',
                     style: ChildTypography.caption.copyWith(
-                      color: AppColors.headerSubtitle,
+                      color: ChildColors.headerSubtitle,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     'Kegiatanku Hari Ini ⭐',
                     style: ChildTypography.heroTitle.copyWith(
-                      color: AppColors.onPrimary,
+                      color: ChildColors.onPrimary,
                     ),
                   ),
                 ],

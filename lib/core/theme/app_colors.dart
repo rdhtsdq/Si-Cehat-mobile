@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// "Warm Orange & Cream" color tokens.
+/// "Calm Sage" color tokens.
 ///
 /// Single source of truth for every color used by the app. Screens must never
 /// declare raw hex values; they consume these tokens (or the semantic aliases
@@ -9,26 +9,25 @@ class AppColors {
   const AppColors._();
 
   // ---------------------------------------------------------------------------
-  // Core palette (Warm Orange & Cream, WCAG AA verified)
+  // Core palette
   // ---------------------------------------------------------------------------
-  static const Color primary = Color(0xFFC44D12);
-  static const Color primaryDark = Color(0xFF8F3408);
-  static const Color primarySoft = Color(0xFFFFF0DB);
-  static const Color primarySoft2 = Color(0xFFFFE4C4);
-  static const Color border = Color(0xFFF2DEC6);
-  static const Color divider = Color(0xFFF6E9D8);
-  static const Color bg = Color(0xFFFFF8EE);
+  static const Color primary = Color(0xFF4A6E54);
+  static const Color primarySoft = Color(0xFFEAF4F0);
+  static const Color primarySoft2 = Color(0xFFDFF0EA);
+  static const Color border = Color(0xFFD9E7E2);
+  static const Color divider = Color(0xFFE8EFEB);
+  static const Color bg = Color(0xFFFFFCF6);
   static const Color surface = Color(0xFFFFFFFF);
   static const Color onPrimary = Color(0xFFFFFFFF);
 
   // ---------------------------------------------------------------------------
   // Text
   // ---------------------------------------------------------------------------
-  static const Color text = Color(0xFF2B1B12);
-  static const Color textMuted = Color(0xFF6D5B4E);
-  static const Color textPlaceholder = Color(0xFF8C7A6B);
-  static const Color headerSubtitle = Color(0xFFFFE8D4);
-  static const Color chevron = Color(0xFFA08572);
+  static const Color text = Color(0xFF1D2B29);
+  static const Color textMuted = Color(0xFF727A77);
+  static const Color textPlaceholder = Color(0xFF8A8F93);
+  static const Color headerSubtitle = Color(0xFFE3F0E6);
+  static const Color chevron = Color(0xFF7F968D);
 
   // ---------------------------------------------------------------------------
   // Semantic / accent

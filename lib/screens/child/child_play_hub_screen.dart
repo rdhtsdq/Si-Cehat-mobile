@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../core/theme/child_theme.dart';
 import '../../providers/app_providers.dart';
 import '../education/playlab_game_screen.dart';
-import '../market/mini_market_screen.dart';
 import 'move_active_screen.dart';
 import 'nutrition_garden_screen.dart';
 import 'story_library_screen.dart';
@@ -34,7 +32,7 @@ class ChildPlayHubScreen extends ConsumerWidget {
                 AppSpacing.lg,
               ),
               decoration: const BoxDecoration(
-                color: AppColors.primary,
+                color: ChildColors.primary,
                 borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
               ),
               child: Column(
@@ -43,14 +41,14 @@ class ChildPlayHubScreen extends ConsumerWidget {
                   Text(
                     'Media Edukasi Interaktif',
                     style: ChildTypography.caption.copyWith(
-                      color: AppColors.headerSubtitle,
+                      color: ChildColors.headerSubtitle,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     'Belajar & Bermain',
                     style: ChildTypography.heroTitle.copyWith(
-                      color: AppColors.onPrimary,
+                      color: ChildColors.onPrimary,
                     ),
                   ),
                 ],
@@ -101,8 +99,8 @@ class ChildPlayHubScreen extends ConsumerWidget {
                     title: 'Detektif Gula',
                     badge: '${edu.solvedSugarIds.length}/12 Tantangan',
                     description: 'Bandingkan takaran sendok gula pada jajanan & minuman.',
-                    bg: AppColors.primarySoft,
-                    accent: AppColors.primary,
+                    bg: ChildColors.softOrange,
+                    accent: ChildColors.primary,
                     onTap: () => _push(context, const SugarDetectiveScreen()),
                   ),
                   const SizedBox(height: AppSpacing.lg),
@@ -116,16 +114,6 @@ class ChildPlayHubScreen extends ConsumerWidget {
                     bg: ChildColors.skyBg,
                     accent: ChildColors.skyWater,
                     onTap: () => _push(context, const PlayLabGameScreen()),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  _HubTile(
-                    emoji: '🛒',
-                    title: 'Mini Market',
-                    badge: 'Belanja Cerdas',
-                    description: 'Pilih bahan makanan segar & masak menu bergizi.',
-                    bg: ChildColors.honey.withValues(alpha: 0.35),
-                    accent: ChildColors.ink,
-                    onTap: () => _push(context, const MiniMarketScreen()),
                   ),
                 ],
               ),

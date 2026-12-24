@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../core/theme/child_theme.dart';
 import '../../providers/app_providers.dart';
@@ -89,8 +88,8 @@ class ChildHomeScreen extends ConsumerWidget {
                     title: 'Detektif Gula',
                     subtitle:
                         'Bandingkan jajanan & hitung sendok gula (${edu.solvedSugarIds.length}/12)',
-                    bg: AppColors.primarySoft,
-                    accent: AppColors.primary,
+                    bg: ChildColors.softOrange,
+                    accent: ChildColors.primary,
                     onTap: () => _push(context, const SugarDetectiveScreen()),
                   ),
                   const SizedBox(height: AppSpacing.sm),
@@ -126,7 +125,7 @@ class ChildHomeScreen extends ConsumerWidget {
         AppSpacing.lg,
       ),
       decoration: const BoxDecoration(
-        color: AppColors.primary,
+        color: ChildColors.primary,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
       ),
       child: Column(
@@ -141,7 +140,7 @@ class ChildHomeScreen extends ConsumerWidget {
                     Text(
                       'Petualangan Sehat',
                       style: ChildTypography.caption.copyWith(
-                        color: AppColors.headerSubtitle,
+                        color: ChildColors.headerSubtitle,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -150,7 +149,7 @@ class ChildHomeScreen extends ConsumerWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: ChildTypography.heroTitle.copyWith(
-                        color: AppColors.onPrimary,
+                        color: ChildColors.onPrimary,
                       ),
                     ),
                   ],
@@ -160,8 +159,8 @@ class ChildHomeScreen extends ConsumerWidget {
                 tooltip: 'Mode Orang Tua',
                 onPressed: onRequestParentMode,
                 style: IconButton.styleFrom(
-                  backgroundColor: AppColors.onPrimary.withValues(alpha: 0.2),
-                  foregroundColor: AppColors.onPrimary,
+                  backgroundColor: ChildColors.onPrimary.withValues(alpha: 0.2),
+                  foregroundColor: ChildColors.onPrimary,
                   minimumSize: const Size(48, 48),
                 ),
                 icon: const Icon(Icons.lock_person_outlined),

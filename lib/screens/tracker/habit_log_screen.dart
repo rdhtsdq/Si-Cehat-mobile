@@ -148,7 +148,7 @@ class _HabitLogViewState extends ConsumerState<HabitLogView> {
       case 'Kebiasaan Sehat':
         return (
           background: AppColors.primarySoft2,
-          foreground: AppColors.primaryDark,
+          foreground: AppColors.primary,
         );
       default:
         return (
@@ -531,8 +531,8 @@ class _HabitLogViewState extends ConsumerState<HabitLogView> {
                         StatusBadge(
                           label: 'Dicatat Anak',
                           icon: Icons.star_rounded,
-                          background: AppColors.primarySoft2,
-                          foreground: AppColors.primaryDark,
+                          background: AppColors.chipPeachBg,
+                          foreground: AppColors.chipPeachFg,
                           borderColor: null,
                         ),
                       if (act.intensity.isNotEmpty &&

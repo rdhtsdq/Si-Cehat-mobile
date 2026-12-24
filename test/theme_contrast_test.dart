@@ -29,25 +29,35 @@ double _contrastRatio(Color a, Color b) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('Warm Orange & Cream theme tokens & WCAG AA contrast', () {
-    test('uses Warm Orange & Cream global palette', () {
-      expect(AppColors.primary, const Color(0xFFC44D12));
-      expect(AppColors.bg, const Color(0xFFFFF8EE));
-      expect(AppColors.primarySoft, const Color(0xFFFFF0DB));
-      expect(AppColors.primarySoft2, const Color(0xFFFFE4C4));
-      expect(AppColors.text, const Color(0xFF2B1B12));
+  group('Parent Calm Sage & Child Warm Orange & Cream theme tokens', () {
+    test('keeps Parent Mode Calm Sage palette', () {
+      expect(AppColors.primary, const Color(0xFF4A6E54));
+      expect(AppColors.bg, const Color(0xFFFFFCF6));
+      expect(AppColors.primarySoft, const Color(0xFFEAF4F0));
+      expect(AppColors.text, const Color(0xFF1D2B29));
     });
 
-    test('all primary and child text/background pairs meet WCAG AA (>= 4.5)', () {
+    test('uses Warm Orange & Cream palette for Child Mode', () {
+      expect(ChildColors.primary, const Color(0xFFC44D12));
+      expect(ChildColors.cream, const Color(0xFFFFF7E8));
+      expect(ChildColors.tangerine, const Color(0xFFFF8A2B));
+      expect(ChildColors.honey, const Color(0xFFFFC947));
+      expect(
+        ChildTheme.themeData.appBarTheme.backgroundColor,
+        ChildColors.primary,
+      );
+    });
+
+    test('all Parent and Child text/background pairs meet WCAG AA (>= 4.5)', () {
       final pairs = <(String, Color, Color)>[
-        ('onPrimary on primary', AppColors.onPrimary, AppColors.primary),
-        ('text on bg (cream)', AppColors.text, AppColors.bg),
-        ('textMuted on bg (cream)', AppColors.textMuted, AppColors.bg),
-        ('text on primarySoft', AppColors.text, AppColors.primarySoft),
-        ('primaryDark on primarySoft2', AppColors.primaryDark, AppColors.primarySoft2),
+        ('Parent onPrimary on primary', AppColors.onPrimary, AppColors.primary),
+        ('Parent text on bg', AppColors.text, AppColors.bg),
+        ('Child onPrimary on primary', ChildColors.onPrimary, ChildColors.primary),
+        ('Child primaryDeep on softOrange2', ChildColors.primaryDeep, ChildColors.softOrange2),
         ('Child ink on tangerine', ChildColors.ink, ChildColors.tangerine),
         ('Child ink on honey', ChildColors.ink, ChildColors.honey),
         ('Child ink on cream', ChildColors.ink, ChildColors.cream),
+        ('Child inkMuted on cream', ChildColors.inkMuted, ChildColors.cream),
         ('white on gardenGreen', Colors.white, ChildColors.gardenGreen),
         ('white on berryPurple', Colors.white, ChildColors.berryPurple),
         ('white on skyWater', Colors.white, ChildColors.skyWater),

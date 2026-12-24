@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../core/theme/child_theme.dart';
 import '../../data/child_stories_catalog.dart';
@@ -150,7 +149,7 @@ class _StoryReaderScreenState extends ConsumerState<StoryReaderScreen> {
                 Container(
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   decoration: BoxDecoration(
-                    color: isCorrect ? ChildColors.gardenBg : AppColors.primarySoft,
+                    color: isCorrect ? ChildColors.gardenBg : ChildColors.softOrange,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
                       color: isCorrect

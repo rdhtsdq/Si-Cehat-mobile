@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../core/theme/child_theme.dart';
 import '../../data/child_stories_catalog.dart';
@@ -201,7 +200,7 @@ class _StoryLibraryScreenState extends ConsumerState<StoryLibraryScreen> {
                                     decoration: BoxDecoration(
                                       color: isDone
                                           ? ChildColors.storyBg
-                                          : AppColors.primarySoft,
+                                          : ChildColors.softOrange,
                                       borderRadius: BorderRadius.circular(14),
                                     ),
                                     child: Text(
