@@ -5,7 +5,6 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../core/theme/child_theme.dart';
 import '../../core/widgets/app_brand_icon.dart';
-import '../../providers/app_mode_provider.dart';
 import '../../providers/app_providers.dart';
 import '../auth/login_screen.dart';
 import '../child/child_shell_screen.dart';

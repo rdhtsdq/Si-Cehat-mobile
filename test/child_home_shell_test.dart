@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:si_cehat_mobile/core/database/database_helper.dart';
-import 'package:si_cehat_mobile/providers/app_providers.dart';
 import 'package:si_cehat_mobile/screens/child/child_play_hub_screen.dart';
 import 'package:si_cehat_mobile/screens/child/child_shell_screen.dart';
 

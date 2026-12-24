@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:si_cehat_mobile/core/theme/app_theme.dart';
-import 'package:si_cehat_mobile/providers/app_mode_provider.dart';
 import 'package:si_cehat_mobile/providers/app_providers.dart';
 import 'package:si_cehat_mobile/screens/child/widgets/parent_gate_sheet.dart';
 

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/child_theme.dart';
-import '../../providers/app_mode_provider.dart';
 import '../../providers/app_providers.dart';
 import '../shell/main_shell_screen.dart';
 import 'child_activity_screen.dart';

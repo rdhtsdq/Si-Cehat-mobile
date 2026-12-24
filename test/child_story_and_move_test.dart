@@ -8,7 +8,6 @@ import 'package:si_cehat_mobile/data/child_stories_catalog.dart';
 import 'package:si_cehat_mobile/providers/app_providers.dart';
 import 'package:si_cehat_mobile/screens/child/move_active_screen.dart';
 import 'package:si_cehat_mobile/screens/child/story_library_screen.dart';
-import 'package:si_cehat_mobile/screens/child/story_reader_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
