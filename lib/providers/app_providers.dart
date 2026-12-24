@@ -9,6 +9,7 @@ import 'nutrition_provider.dart';
 import 'community_provider.dart';
 import 'chat_provider.dart';
 import 'market_provider.dart';
+import 'app_mode_provider.dart';
 
 export 'auth_provider.dart';
 export 'profile_provider.dart';
@@ -20,6 +21,7 @@ export 'nutrition_provider.dart';
 export 'community_provider.dart';
 export 'chat_provider.dart';
 export 'market_provider.dart';
+export 'app_mode_provider.dart';
 
 final authProvider = ChangeNotifierProvider<AuthProvider>((ref) => AuthProvider());
 final profileProvider = ChangeNotifierProvider<ProfileProvider>((ref) => ProfileProvider());
@@ -31,3 +33,4 @@ final nutritionProvider = ChangeNotifierProvider<NutritionProvider>((ref) => Nut
 final communityProvider = ChangeNotifierProvider<CommunityProvider>((ref) => CommunityProvider());
 final chatProvider = ChangeNotifierProvider<ChatProvider>((ref) => ChatProvider());
 final marketProvider = ChangeNotifierProvider<MarketProvider>((ref) => MarketProvider());
+final appModeProvider = ChangeNotifierProvider<AppModeProvider>((ref) => AppModeProvider());

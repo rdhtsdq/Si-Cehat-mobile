@@ -7,7 +7,7 @@ import '../../core/widgets/app_brand_icon.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../providers/app_providers.dart';
-import '../shell/main_shell_screen.dart';
+import '../role/role_selection_screen.dart';
 import 'register_screen.dart';
 import 'forgot_password_sheet.dart';
 
@@ -67,7 +67,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (!mounted) return;
 
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const MainShellScreen()),
+        MaterialPageRoute(builder: (_) => const RoleSelectionScreen()),
       );
     } else {
       setState(() {

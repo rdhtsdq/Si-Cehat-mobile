@@ -9,7 +9,7 @@ import '../../core/widgets/custom_app_bar.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../providers/app_providers.dart';
 import '../profile/child_profile_setup_screen.dart';
-import '../shell/main_shell_screen.dart';
+import '../role/role_selection_screen.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -102,7 +102,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
       final navigator = Navigator.of(context);
       navigator.pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const MainShellScreen()),
+        MaterialPageRoute(builder: (_) => const RoleSelectionScreen()),
         (route) => false,
       );
       navigator.push(

@@ -7,7 +7,7 @@ import '../../core/widgets/app_brand_icon.dart';
 import '../../providers/app_providers.dart';
 import '../auth/login_screen.dart';
 import '../onboarding/onboarding_screen.dart';
-import '../shell/main_shell_screen.dart';
+import '../role/role_selection_screen.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -51,7 +51,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     if (!mounted) return;
 
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const MainShellScreen()),
+      MaterialPageRoute(builder: (_) => const RoleSelectionScreen()),
     );
   }
 
