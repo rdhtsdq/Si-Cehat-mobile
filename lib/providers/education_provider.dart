@@ -6,7 +6,7 @@ import '../data/models/recipe_model.dart';
 import '../data/models/education_model.dart';
 
 class EducationProvider extends ChangeNotifier {
-  final ApiClient _apiClient = ApiClient.instance;
+  final ApiClient _apiClient;
 
   List<RecipeModel> _recipes = [];
   List<MealPlanDayModel> _weeklyMealPlan = [];
@@ -31,11 +31,14 @@ class EducationProvider extends ChangeNotifier {
   bool get isLoadingMealPlan => _isLoadingMealPlan;
   bool get isOnlineSynced => _isOnlineSynced;
 
-  EducationProvider() {
+  EducationProvider({ApiClient? apiClient, bool autoLoad = true})
+      : _apiClient = apiClient ?? ApiClient.instance {
     _recipes = List.from(SeedData.initialRecipes);
     _educationItems = [];
     _quizQuestions = List.from(SeedData.sampleQuizQuestions);
-    loadRemoteContent();
+    if (autoLoad) {
+      loadRemoteContent();
+    }
   }
 
   Future<void> loadRemoteContent() async {
@@ -73,7 +76,7 @@ class EducationProvider extends ChangeNotifier {
       if (category != null &&
           category.isNotEmpty &&
           category.toLowerCase() != 'semua') {
-        queryParams['category'] = category.toLowerCase();
+        queryParams['category'] = RecipeModel.normalizeCategory(category);
       }
       if (search != null && search.trim().isNotEmpty) {
         queryParams['search'] = search.trim();
@@ -92,8 +95,20 @@ class EducationProvider extends ChangeNotifier {
               .map(RecipeModel.fromJson)
               .toList();
 
-          if (remoteList.isNotEmpty || queryParams.isNotEmpty) {
-            _recipes = remoteList;
+          if (queryParams.isEmpty) {
+            if (remoteList.isNotEmpty) {
+              _recipes = remoteList;
+              _isOnlineSynced = true;
+            }
+          } else if (remoteList.isNotEmpty) {
+            // Merge narrowed server results without wiping the master catalog.
+            final byId = <String, RecipeModel>{
+              for (final existing in _recipes) existing.id: existing,
+            };
+            for (final item in remoteList) {
+              byId[item.id] = item;
+            }
+            _recipes = byId.values.toList();
             _isOnlineSynced = true;
           }
         }
@@ -288,21 +303,34 @@ class EducationProvider extends ChangeNotifier {
   }
 
   List<RecipeModel> get filteredRecipes {
+    final targetCat = RecipeModel.normalizeCategory(_selectedRecipeCategory);
+    final q = _searchQuery.trim().toLowerCase();
     return _recipes.where((r) {
       final matchCat =
-          _selectedRecipeCategory == 'Semua' ||
-          r.category.toLowerCase() == _selectedRecipeCategory.toLowerCase();
-      final q = _searchQuery.trim().toLowerCase();
+          targetCat == 'semua' ||
+          RecipeModel.normalizeCategory(r.category) == targetCat;
       final matchSearch =
           q.isEmpty ||
           r.name.toLowerCase().contains(q) ||
-          r.summary.toLowerCase().contains(q);
+          r.summary.toLowerCase().contains(q) ||
+          r.ingredients.any((ing) => ing.toLowerCase().contains(q));
       return matchCat && matchSearch;
     }).toList();
   }
 
   void setRecipeCategory(String category) {
-    _selectedRecipeCategory = category;
+    final normalized = RecipeModel.normalizeCategory(category);
+    if (normalized == 'semua') {
+      _selectedRecipeCategory = 'Semua';
+    } else if (normalized == 'makanan') {
+      _selectedRecipeCategory = 'Makanan';
+    } else if (normalized == 'minuman') {
+      _selectedRecipeCategory = 'Minuman';
+    } else if (normalized == 'camilan') {
+      _selectedRecipeCategory = 'Camilan';
+    } else {
+      _selectedRecipeCategory = category;
+    }
     notifyListeners();
   }
 

@@ -37,6 +37,28 @@ class RecipeModel {
     this.imageUrl,
   });
 
+  static String normalizeCategory(String? raw) {
+    final normalized = (raw ?? 'makanan').trim().toLowerCase();
+    if (normalized.isEmpty) return 'makanan';
+    if (normalized == 'cemilan' || normalized.contains('cemilan') || normalized.contains('camilan')) {
+      return 'camilan';
+    }
+    if (normalized.contains('minuman')) return 'minuman';
+    if (normalized == 'semua') return 'semua';
+    return normalized;
+  }
+
+  String get categoryLabel {
+    switch (normalizeCategory(category)) {
+      case 'minuman':
+        return 'Minuman';
+      case 'camilan':
+        return 'Camilan';
+      default:
+        return 'Makanan';
+    }
+  }
+
   factory RecipeModel.fromJson(Map<String, dynamic> json) {
     List<String> ing = [];
     if (json['ingredients'] is List) {
@@ -70,11 +92,11 @@ class RecipeModel {
       }
     }
 
-    final cat = (json['category'] as String? ?? 'makanan').toLowerCase();
+    final cat = normalizeCategory(json['category'] as String?);
     String emoji = '🍲';
-    if (cat.contains('minuman')) {
+    if (cat == 'minuman') {
       emoji = '🥤';
-    } else if (cat.contains('cemilan') || cat.contains('camilan')) {
+    } else if (cat == 'camilan') {
       emoji = '🍌';
     }
 

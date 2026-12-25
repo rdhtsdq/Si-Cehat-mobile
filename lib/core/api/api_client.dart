@@ -41,6 +41,9 @@ class ApiClient {
   static final ApiClient instance = ApiClient._internal();
   ApiClient._internal();
 
+  @visibleForTesting
+  ApiClient.forTesting();
+
   static const String _tokenPrefKey = 'auth_jwt_token';
   static const String _cookiePrefKey = 'auth_session_cookie';
   static const String _guardianPrefKey = 'auth_guardian_data';

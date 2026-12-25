@@ -5,6 +5,7 @@ import '../../core/constants/food_assets.dart';
 import '../../core/constants/typography.dart';
 import '../../data/models/recipe_model.dart';
 import '../../providers/app_providers.dart';
+import 'meal_plan_screen.dart';
 import 'menu_detail_screen.dart';
 
 class MenuCatalogScreen extends ConsumerStatefulWidget {
@@ -39,7 +40,7 @@ class _MenuCatalogScreenState extends ConsumerState<MenuCatalogScreen> {
     final eduProv = ref.watch(educationProvider);
     final recipes = eduProv.filteredRecipes;
     final selectedCategory = eduProv.selectedRecipeCategory;
-    final categories = ['Semua', 'Makanan', 'Minuman', 'Cemilan'];
+    final categories = ['Semua', 'Makanan', 'Minuman', 'Camilan'];
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -78,11 +79,10 @@ class _MenuCatalogScreenState extends ConsumerState<MenuCatalogScreen> {
               child: TextField(
                 controller: _searchController,
                 onChanged: (value) => eduProv.setSearchQuery(value),
-                onSubmitted: (value) => eduProv.fetchRecipes(
-                  category: selectedCategory,
-                  search: value,
-                  showLoading: true,
-                ),
+                onSubmitted: (value) {
+                  eduProv.setSearchQuery(value);
+                  eduProv.fetchRecipes(showLoading: true);
+                },
                 decoration: InputDecoration(
                   hintText: 'Cari resep sehat tradisional...',
                   hintStyle: AppTypography.bodySecondary.copyWith(fontSize: 13),
@@ -149,7 +149,83 @@ class _MenuCatalogScreenState extends ConsumerState<MenuCatalogScreen> {
                 }).toList(),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
+
+            // Resep Sehat summary & Rencana Menu bridge
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.restaurant_menu_rounded,
+                    size: 16,
+                    color: AppColors.primaryGreenDark,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Resep Sehat (${recipes.length})',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bodySecondary.copyWith(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primaryGreenDark,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: eduProv.isOnlineSynced
+                          ? AppColors.veryLightGreen
+                          : AppColors.fieldBackground,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      eduProv.isOnlineSynced ? 'Terhubung' : 'Katalog Lokal',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: eduProv.isOnlineSynced
+                            ? AppColors.primaryGreenDark
+                            : AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const MealPlanScreen(),
+                        ),
+                      );
+                    },
+                    child: const Text(
+                      'Rencana Menu',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primaryGreen,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
 
             if (eduProv.isLoading)
               const Padding(
@@ -265,12 +341,37 @@ class _MenuCatalogScreenState extends ConsumerState<MenuCatalogScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      item.name,
-                      style: AppTypography.titleCard.copyWith(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            item.name,
+                            style: AppTypography.titleCard.copyWith(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.veryLightGreen,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            item.categoryLabel,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primaryGreenDark,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 4),
                     Text(

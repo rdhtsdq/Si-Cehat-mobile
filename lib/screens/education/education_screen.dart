@@ -3,17 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_icon_assets.dart';
 import '../../core/constants/colors.dart';
 import '../../core/constants/typography.dart';
-import '../../core/services/playlab_storage_service.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../core/widgets/calm_widgets.dart';
 import '../../data/models/education_model.dart';
-import '../../data/models/playlab_score_model.dart';
 import '../../providers/app_providers.dart';
 import 'education_detail_screen.dart';
-import 'playlab_game_screen.dart';
 import 'pustaka_edukasi_screen.dart';
 import 'quiz_screen.dart';
-import 'widgets/playlab_score_dialog.dart';
 
 class EducationScreen extends ConsumerStatefulWidget {
   final bool showBackButton;
@@ -26,43 +22,6 @@ class EducationScreen extends ConsumerStatefulWidget {
 
 class _EducationScreenState extends ConsumerState<EducationScreen> {
   int _selectedTab = 0; // 0: Video, 1: Podcast, 2: Quiz, 3: Pustaka
-  PlayLabScoreResult? _latestPlayLabScore;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _loadPlayLabScore();
-    });
-  }
-
-  Future<void> _loadPlayLabScore() async {
-    try {
-      final activeChild = ref.read(profileProvider).activeChild;
-      final score = await PlayLabStorageService.instance.getLatestScore(
-        childId: activeChild?.id?.toString(),
-      );
-      if (mounted) {
-        setState(() => _latestPlayLabScore = score);
-      }
-    } catch (_) {}
-  }
-
-  Future<void> _launchPlayLabGame() async {
-    final res = await Navigator.of(context).push<PlayLabScoreResult?>(
-      MaterialPageRoute(builder: (_) => const PlayLabGameScreen()),
-    );
-    if (!mounted) return;
-    await _loadPlayLabScore();
-    if (!mounted) return;
-    if (res != null) {
-      PlayLabScoreDialog.show(
-        context,
-        result: res,
-        onPlayAgain: _launchPlayLabGame,
-      );
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -94,8 +53,6 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildPlayLabBanner(context),
-                  const SizedBox(height: AppSpacing.md),
                   SegmentedPills(
                     labels: const ['Video', 'Podcast', 'Quiz', 'Pustaka'],
                     selectedIndex: _selectedTab,
@@ -117,147 +74,6 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
                 ],
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPlayLabBanner(BuildContext context) {
-    final hasScore = _latestPlayLabScore != null;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.sm),
-      decoration: BoxDecoration(
-        color: AppColors.primarySoft2,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                padding: const EdgeInsets.all(5),
-                decoration: const BoxDecoration(
-                  color: AppColors.surface,
-                  shape: BoxShape.circle,
-                ),
-                child: Image.asset(
-                  AppIconAssets.playlab ?? AppIconAssets.recipes,
-                  fit: BoxFit.contain,
-                  filterQuality: FilterQuality.high,
-                  errorBuilder: (_, _, _) => const Icon(
-                    Icons.restaurant_menu_rounded,
-                    color: AppColors.primary,
-                    size: 26,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            borderRadius: AppRadius.button,
-                          ),
-                          child: Text(
-                            'PlayLab Game',
-                            style: AppTypography.micro.copyWith(
-                              color: AppColors.onPrimary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        if (hasScore) ...[
-                          const SizedBox(width: 6),
-                          for (var i = 0; i < 3; i++)
-                            Icon(
-                              i < _latestPlayLabScore!.starsEarned
-                                  ? Icons.star_rounded
-                                  : Icons.star_outline_rounded,
-                              size: 15,
-                              color: i < _latestPlayLabScore!.starsEarned
-                                  ? AppColors.warning
-                                  : AppColors.chipNeutralFg,
-                            ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Piring Sehat Nimbo',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.title.copyWith(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      hasScore
-                          ? 'Skor Terakhir: ${_latestPlayLabScore!.totalScore}/100 · +${_latestPlayLabScore!.xpAwarded} XP'
-                          : 'Susun variasi makanan seimbang & kuis!',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.caption.copyWith(
-                        color: hasScore
-                            ? AppColors.primary
-                            : AppColors.textMuted,
-                        fontWeight: hasScore
-                            ? FontWeight.w600
-                            : FontWeight.w400,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: [
-              if (hasScore) ...[
-                Expanded(
-                  child: GhostButton(
-                    label: 'Lihat Nilai',
-                    icon: Icons.analytics_outlined,
-                    height: 36,
-                    expanded: true,
-                    onPressed: () {
-                      PlayLabScoreDialog.show(
-                        context,
-                        result: _latestPlayLabScore!,
-                        onPlayAgain: _launchPlayLabGame,
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-              ],
-              Expanded(
-                child: AppPillButton(
-                  label: hasScore ? 'Main Lagi' : 'Main Sekarang',
-                  icon: Icons.sports_esports_outlined,
-                  height: 36,
-                  onPressed: _launchPlayLabGame,
-                ),
-              ),
-            ],
           ),
         ],
       ),

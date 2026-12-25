@@ -92,12 +92,12 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
   void _loadActiveChildPlan() {
     final profileProv = ref.read(profileProvider);
     final child = profileProv.activeChild;
-    ref
-        .read(educationProvider)
-        .loadMealPlan(
-          childId: child?.id?.toString(),
-          riskCategory: child?.latestRiskCategory,
-        );
+    final eduProv = ref.read(educationProvider);
+    eduProv.loadMealPlan(
+      childId: child?.id?.toString(),
+      riskCategory: child?.latestRiskCategory,
+    );
+    eduProv.fetchRecipes();
   }
 
   @override

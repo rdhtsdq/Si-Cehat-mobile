@@ -109,7 +109,7 @@ class SeedData {
     RecipeModel(
       id: 'rec_pisang_kukus',
       name: 'Pisang Barangan Kukus',
-      category: 'cemilan',
+      category: 'camilan',
       summary: 'Cemilan manis alami dan kaya kalium',
       calories: '90 kkal',
       fiber: '2.5 g',
