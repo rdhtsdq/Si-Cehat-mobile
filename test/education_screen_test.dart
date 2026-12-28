@@ -7,7 +7,7 @@ import 'package:si_cehat_mobile/screens/education/education_screen.dart';
 
 void main() {
   testWidgets(
-    'EducationScreen in Parent Mode omits Piring Sehat Nimbo banner and shows education tabs',
+    'EducationScreen in Parent Mode omits Quiz and Piring Sehat Nimbo banner',
     (tester) async {
       final eduProv = EducationProvider(autoLoad: false);
 
@@ -27,9 +27,10 @@ void main() {
       expect(find.text('Edukasi'), findsOneWidget);
       expect(find.text('Video'), findsOneWidget);
       expect(find.text('Podcast'), findsOneWidget);
-      expect(find.text('Quiz'), findsOneWidget);
       expect(find.text('Pustaka'), findsOneWidget);
 
+      expect(find.text('Quiz'), findsNothing);
+      expect(find.text('Mulai Kuis Sekarang'), findsNothing);
       expect(find.text('Piring Sehat Nimbo'), findsNothing);
       expect(find.text('PlayLab Game'), findsNothing);
       expect(find.text('Main Sekarang'), findsNothing);

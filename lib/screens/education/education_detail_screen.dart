@@ -287,6 +287,10 @@ class _EducationDetailScreenState extends State<EducationDetailScreen> {
                   color: AppColors.textDark,
                 ),
               ),
+              if (item.hasExternalUrl) ...[
+                const SizedBox(height: 20),
+                _buildExternalLinkCard(item.externalUrl!),
+              ],
               const SizedBox(height: 32),
             ],
           ),
@@ -559,10 +563,92 @@ class _EducationDetailScreenState extends State<EducationDetailScreen> {
   }
 
   // ==========================================
+  // WIDGET: EXTERNAL LINK CARD
+  // ==========================================
+  Widget _buildExternalLinkCard(String url) {
+    final uri = Uri.tryParse(url);
+    final displayHost =
+        (uri != null && uri.host.isNotEmpty) ? uri.host : url;
+
+    return Semantics(
+      button: true,
+      label: 'Buka Tautan Eksternal $displayHost',
+      excludeSemantics: true,
+      child: Material(
+        color: AppColors.primarySoft,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => _launchMediaUrl(url),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.35),
+                width: 1.2,
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: const Icon(
+                    Icons.open_in_new_rounded,
+                    color: AppColors.primary,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Buka Tautan Eksternal',
+                        style: AppTypography.titleCard.copyWith(
+                          fontSize: 14,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        displayHost,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.bodySecondary.copyWith(
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColors.primary,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ==========================================
   // WIDGET: ARTICLE BANNER SECTION
   // ==========================================
   Widget _buildArticleBannerSection(EducationModel item) {
-    if (item.imageUrl != null && item.imageUrl!.isNotEmpty) {
+    final bannerUrl = item.resolvedImageUrl ?? item.imageUrl;
+    if (bannerUrl != null && bannerUrl.isNotEmpty) {
       return Container(
         width: double.infinity,
         height: 180,
@@ -578,7 +664,7 @@ class _EducationDetailScreenState extends State<EducationDetailScreen> {
         ),
         clipBehavior: Clip.antiAlias,
         child: Image.network(
-          item.imageUrl!,
+          bannerUrl,
           fit: BoxFit.cover,
           errorBuilder: (context, error, stackTrace) => _buildFallbackBanner(),
         ),

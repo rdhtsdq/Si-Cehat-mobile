@@ -26,21 +26,35 @@ void main() {
     expect(find.textContaining('Halo, Ibu Rina!'), findsOneWidget);
 
     // Verify Default Safety Risk Meter (NOT false low risk!)
+    expect(find.text('CEK RISIKO DIABETES'), findsOneWidget);
     expect(find.text('Skrining belum tersedia'), findsOneWidget);
 
-    // Verify 5 main menus from PDF
+    // Verify mom-friendly Indonesian main menus
     expect(find.text('Skrining'), findsOneWidget);
-    expect(find.text('Menu'), findsOneWidget);
-    expect(find.text('Reminder'), findsOneWidget);
+    expect(find.text('Resep Sehat'), findsOneWidget);
+    expect(find.text('Pengingat'), findsOneWidget);
     expect(find.text('Konsultasi'), findsOneWidget);
     expect(find.text('Komunitas'), findsOneWidget);
 
-    // Verify 5 bottom navigation items (Tanya sits in the middle)
-    expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Tracker'), findsOneWidget);
+    // Verify 5 Indonesian bottom navigation items (Tanya sits in the middle)
+    expect(find.text('Beranda'), findsOneWidget);
+    expect(find.text('Pantau'), findsOneWidget);
     expect(find.text('Tanya'), findsOneWidget);
     expect(find.text('Edukasi'), findsOneWidget);
     expect(find.text('Profil'), findsOneWidget);
+  });
+
+  testWidgets('Lihat Riwayat on Home opens Pantau Anak directly on Aktivitas sub-tab', (tester) async {
+    await tester.pumpWidget(createTestApp(const MainShellScreen()));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    await tester.ensureVisible(find.text('Lihat Riwayat'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Lihat Riwayat'));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Pantau Anak'), findsOneWidget);
+    expect(find.text('Target Aktivitas Fisik'), findsOneWidget);
   });
 
   testWidgets('S11 Tracker tab displays BB Chart & last values', (tester) async {

@@ -9,7 +9,6 @@ import '../../data/models/education_model.dart';
 import '../../providers/app_providers.dart';
 import 'education_detail_screen.dart';
 import 'pustaka_edukasi_screen.dart';
-import 'quiz_screen.dart';
 
 class EducationScreen extends ConsumerStatefulWidget {
   final bool showBackButton;
@@ -21,7 +20,7 @@ class EducationScreen extends ConsumerStatefulWidget {
 }
 
 class _EducationScreenState extends ConsumerState<EducationScreen> {
-  int _selectedTab = 0; // 0: Video, 1: Podcast, 2: Quiz, 3: Pustaka
+  int _selectedTab = 0; // 0: Video, 1: Podcast, 2: Pustaka
 
   @override
   Widget build(BuildContext context) {
@@ -54,22 +53,20 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SegmentedPills(
-                    labels: const ['Video', 'Podcast', 'Quiz', 'Pustaka'],
+                    labels: const ['Video', 'Podcast', 'Pustaka'],
                     selectedIndex: _selectedTab,
                     onSelected: (index) => setState(() => _selectedTab = index),
                   ),
                   const SizedBox(height: AppSpacing.md),
                   Expanded(
-                    child: _selectedTab == 3
+                    child: _selectedTab == 2
                         ? const PustakaEdukasiScreen(showAppBar: false)
-                        : (_selectedTab == 2
-                              ? _buildQuizPromptCard(context)
-                              : _buildMediaList(
-                                  context,
-                                  _selectedTab == 0
-                                      ? eduProv.getVideos()
-                                      : eduProv.getPodcasts(),
-                                )),
+                        : _buildMediaList(
+                            context,
+                            _selectedTab == 0
+                                ? eduProv.getVideos()
+                                : eduProv.getPodcasts(),
+                          ),
                   ),
                 ],
               ),
@@ -229,51 +226,6 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
           ),
         );
       },
-    );
-  }
-
-  Widget _buildQuizPromptCard(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.only(bottom: 96),
-      child: AppCard(
-        radius: AppRadius.xl,
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          children: [
-            const IconChip(
-              icon: Icons.quiz_outlined,
-              assetPath: AppIconAssets.quiz,
-              size: 64,
-              circle: true,
-              background: AppColors.primarySoft,
-              foreground: AppColors.primary,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              'Uji Pemahaman Hidup Sehat',
-              textAlign: TextAlign.center,
-              style: AppTypography.h2,
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Cek pemahaman Anda mengenai batas gula harian, bekal sehat, dan kebiasaan gerak aktif anak.',
-              textAlign: TextAlign.center,
-              style: AppTypography.body.copyWith(color: AppColors.textMuted),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            AppPillButton(
-              label: 'Mulai Kuis Sekarang',
-              icon: Icons.play_arrow_rounded,
-              expanded: false,
-              onPressed: () {
-                Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const QuizScreen()));
-              },
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

@@ -12,6 +12,7 @@ class EducationModel {
   final String? audioUrl;
   final String? mediaType;
   final String? imageUrl;
+  final String? externalUrl;
 
   static const Set<String> _videoMediaTypes = {
     'video',
@@ -44,6 +45,7 @@ class EducationModel {
     this.audioUrl,
     this.mediaType,
     this.imageUrl,
+    this.externalUrl,
   });
 
   factory EducationModel.fromJson(Map<String, dynamic> json) {
@@ -56,6 +58,8 @@ class EducationModel {
     final normalizedMediaType = rawMediaType?.toLowerCase();
     final rawImageUrl =
         (json['imageUrl'] ?? json['image_url'])?.toString().trim();
+    final rawExternalUrl =
+        (json['externalUrl'] ?? json['external_url'])?.toString().trim();
 
     if (type == 'podcast' ||
         normalizedMediaType == 'audio' ||
@@ -88,6 +92,9 @@ class EducationModel {
           (rawMediaType != null && rawMediaType.isNotEmpty) ? rawMediaType : null,
       imageUrl:
           (rawImageUrl != null && rawImageUrl.isNotEmpty) ? rawImageUrl : null,
+      externalUrl: (rawExternalUrl != null && rawExternalUrl.isNotEmpty)
+          ? rawExternalUrl
+          : null,
     );
   }
 
@@ -97,6 +104,9 @@ class EducationModel {
   String? get resolvedVideoUrl => VideoSourceResolver.resolveMediaUrl(videoUrl);
 
   String? get resolvedImageUrl => VideoSourceResolver.resolveMediaUrl(imageUrl);
+
+  bool get hasExternalUrl =>
+      externalUrl != null && externalUrl!.trim().isNotEmpty;
 
   ResolvedVideoSource get resolvedVideoSource => VideoSourceResolver.resolve(
         videoUrl: videoUrl,

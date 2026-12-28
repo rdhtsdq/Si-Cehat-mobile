@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_icon_assets.dart';
+import '../../core/constants/child_assets.dart';
 import '../../core/constants/colors.dart';
 import '../../core/constants/typography.dart';
 import '../../core/theme/app_tokens.dart';
+import '../../core/theme/child_theme.dart';
 import '../../core/widgets/app_brand_icon.dart';
 import '../../core/widgets/avatar_image.dart';
 import '../../core/widgets/section_header.dart';
@@ -21,11 +23,19 @@ class ProfileSelectScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mother = ref.watch(profileProvider.select((p) => p.mother));
+    final profile = ref.watch(profileProvider);
+    final mother = profile.mother;
+    final childrenCount = profile.children.length;
+    final activeChild = profile.activeChild;
     final motherName = mother?.name ?? 'Ibu';
     final initial = motherName.trim().isEmpty
         ? 'I'
         : motherName.trim().substring(0, 1).toUpperCase();
+    final familySummary = childrenCount == 0
+        ? 'Belum ada profil anak'
+        : activeChild != null
+            ? '$childrenCount anak terdaftar · ${activeChild.name}'
+            : '$childrenCount anak terdaftar';
 
     return Scaffold(
       backgroundColor: AppColors.bg,
@@ -145,7 +155,9 @@ class ProfileSelectScreen extends ConsumerWidget {
                                   style: AppTypography.caption,
                                 ),
                               Text(
-                                'ID: ${mother?.id ?? '-'}',
+                                familySummary,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: AppTypography.caption.copyWith(
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.w700,
@@ -202,9 +214,9 @@ class ProfileSelectScreen extends ConsumerWidget {
                     children: [
                       AppListTile(
                         icon: Icons.child_care_rounded,
-                        iconAssetPath: AppIconAssets.child ?? AppIconAssets.activity,
-                        iconBackground: AppColors.primarySoft,
-                        iconForeground: AppColors.primary,
+                        iconAssetPath: ChildAssets.heroKid,
+                        iconBackground: ChildColors.softOrange,
+                        iconForeground: ChildColors.primary,
                         title: 'Buka Mode Anak',
                         subtitle: 'Petualangan Sehat, Kebun Gizi & Cerita',
                         onTap: () => _openChildMode(context, ref),

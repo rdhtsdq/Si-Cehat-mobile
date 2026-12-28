@@ -162,7 +162,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify tabs and growth chart
-      expect(find.text('Tracker'), findsOneWidget);
+      expect(find.text('Pantau Anak'), findsOneWidget);
       expect(find.text('Tumbuh Kembang'), findsOneWidget);
       expect(find.text('Grafik BB (Kg)'), findsOneWidget);
       expect(find.text('Berat Badan Terakhir'), findsOneWidget);

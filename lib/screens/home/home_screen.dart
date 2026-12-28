@@ -28,8 +28,13 @@ import 'widgets/risk_meter_card.dart';
 
 class HomeScreen extends ConsumerWidget {
   final Function(int)? onNavigateTab;
+  final VoidCallback? onOpenChildActivityHistory;
 
-  const HomeScreen({super.key, this.onNavigateTab});
+  const HomeScreen({
+    super.key,
+    this.onNavigateTab,
+    this.onOpenChildActivityHistory,
+  });
 
   String _greetingByHour() {
     final hour = DateTime.now().hour;
@@ -85,7 +90,12 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ],
               bottomChild: activeChild == null
-                  ? null
+                  ? _AddChildPromptCard(
+                      onTap: () => _push(
+                        context,
+                        const ChildProfileSetupScreen(),
+                      ),
+                    )
                   : _ChildSummaryCard(
                       name: activeChild.name,
                       age: _formatAge(activeChild.dateOfBirth),
@@ -109,22 +119,15 @@ class HomeScreen extends ConsumerWidget {
                     tone: risk.tone,
                     onTap: () => _openScreeningFlow(context, ref),
                   ),
+                  const SizedBox(height: AppSpacing.lg),
+                  const SectionHeader(
+                    title: 'Menu Utama',
+                    subtitle: 'Yang paling sering dipakai Bunda setiap hari',
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  _buildMenuGrid(context, ref),
                   if (activeChild != null) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    ChildActivitySummaryCard(
-                      childName: activeChild.name,
-                      childActivityCount: tracker.childActivityCount,
-                      waterGlasses: tracker.waterGlasses,
-                      onOpenTracker: () => onNavigateTab?.call(1),
-                      onOpenChildMode: () {
-                        Navigator.of(context).pushReplacement(
-                          MaterialPageRoute(
-                            builder: (_) => const ChildShellScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: AppSpacing.md),
+                    const SizedBox(height: AppSpacing.lg),
                     NutritionDailyCard(
                       childId: activeChild.id?.toString(),
                       onPhoto: () => runPhotoAnalysis(
@@ -135,15 +138,28 @@ class HomeScreen extends ConsumerWidget {
                       onDetail: () =>
                           _push(context, const NutritionCalculatorScreen()),
                     ),
+                    const SizedBox(height: AppSpacing.md),
+                    ChildActivitySummaryCard(
+                      childName: activeChild.name,
+                      childActivityCount: tracker.childActivityCount,
+                      waterGlasses: tracker.waterGlasses,
+                      onOpenTracker: () {
+                        if (onOpenChildActivityHistory != null) {
+                          onOpenChildActivityHistory!.call();
+                        } else {
+                          onNavigateTab?.call(1);
+                        }
+                      },
+                      onOpenChildMode: () {
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(
+                            builder: (_) => const ChildShellScreen(),
+                          ),
+                        );
+                      },
+                    ),
                   ],
                   const SizedBox(height: AppSpacing.lg),
-                  const SectionHeader(
-                    title: 'Menu Utama',
-                    subtitle: 'Yang paling sering dipakai setiap hari',
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  _buildMenuGrid(context, ref),
-                  const SizedBox(height: AppSpacing.xl),
                   const SectionHeader(
                     title: 'Fitur lainnya',
                     subtitle: 'Bantu susun pola makan sehat keluarga',
@@ -251,7 +267,7 @@ class HomeScreen extends ConsumerWidget {
           HomeMenuTile(
             icon: Icons.restaurant_outlined,
             assetPath: AppIconAssets.recipes,
-            label: 'Menu',
+            label: 'Resep Sehat',
             tint: AppColors.chipPeachBg,
             iconColor: AppColors.chipPeachFg,
             onTap: () => _push(context, const MenuCatalogScreen()),
@@ -259,7 +275,7 @@ class HomeScreen extends ConsumerWidget {
           HomeMenuTile(
             icon: Icons.notifications_none_rounded,
             assetPath: AppIconAssets.reminder,
-            label: 'Reminder',
+            label: 'Pengingat',
             tint: AppColors.chipTealBg,
             iconColor: AppColors.chipTealFg,
             onTap: () => _push(context, const ReminderScreen()),
@@ -456,10 +472,101 @@ class _ChildSummaryCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Ganti',
+                        style: AppTypography.caption.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      const Icon(
+                        Icons.swap_horiz_rounded,
+                        size: 14,
+                        color: AppColors.primary,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AddChildPromptCard extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _AddChildPromptCard({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Tambah profil anak untuk mulai memantau tumbuh kembang',
+      excludeSemantics: true,
+      child: Material(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.all(AppSpacing.sm),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Row(
+              children: [
+                const IconChip(
+                  icon: Icons.person_add_alt_1_rounded,
+                  size: 44,
+                  background: AppColors.primarySoft,
+                  foreground: AppColors.primary,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Tambah Profil Anak',
+                        style: AppTypography.title.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Isi data si Kecil untuk mulai memantau gizi & skrining',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.caption,
+                      ),
+                    ],
+                  ),
+                ),
                 const Icon(
                   Icons.chevron_right_rounded,
                   size: 18,
-                  color: AppColors.chevron,
+                  color: AppColors.primary,
                 ),
               ],
             ),

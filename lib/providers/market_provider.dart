@@ -257,9 +257,16 @@ class MarketProvider extends ChangeNotifier {
   /// to the cart. Returns how many unique products were added.
   Future<({int addedCount, List<String> matchedIds})>
   addRecipeIngredientsToCart(Iterable<String> ingredients) async {
-    final recognized = FoodAssets.resolveIdsFromIngredients(ingredients)
-        .where(localMarketCatalogById.containsKey)
-        .toList();
+    final recognized = <String>[];
+    final seen = <String>{};
+    for (final id in FoodAssets.resolveIdsFromIngredients(ingredients)) {
+      final marketId = FoodAssets.toMarketProductId(id);
+      if (marketId != null &&
+          localMarketCatalogById.containsKey(marketId) &&
+          seen.add(marketId)) {
+        recognized.add(marketId);
+      }
+    }
 
     var added = 0;
     for (final id in recognized) {
@@ -384,13 +391,22 @@ class MarketProvider extends ChangeNotifier {
 
     final matches = <MarketRecipeMatch>[];
     for (final recipe in recipes) {
-      var needed = FoodAssets.resolveIdsFromIngredients(recipe.ingredients)
-          .where(localMarketCatalogById.containsKey)
-          .toList();
+      final neededSet = <String>{};
+      final needed = <String>[];
+      for (final id in FoodAssets.resolveIdsFromIngredients(recipe.ingredients)) {
+        final marketId = FoodAssets.toMarketProductId(id);
+        if (marketId != null &&
+            localMarketCatalogById.containsKey(marketId) &&
+            neededSet.add(marketId)) {
+          needed.add(marketId);
+        }
+      }
       if (needed.isEmpty) {
-        final fallbackId = FoodAssets.resolveId(recipe.name);
+        final fallbackId = FoodAssets.toMarketProductId(
+          FoodAssets.resolveId(recipe.name),
+        );
         if (fallbackId != null && localMarketCatalogById.containsKey(fallbackId)) {
-          needed = [fallbackId];
+          needed.add(fallbackId);
         }
       }
       if (needed.isEmpty) continue;
@@ -423,9 +439,11 @@ class MarketProvider extends ChangeNotifier {
     List<RecipeModel> recipes,
   ) {
     return recipes.where((recipe) {
-      final ids = FoodAssets.resolveIdsFromIngredients(recipe.ingredients);
+      final ids = FoodAssets.resolveIdsFromIngredients(recipe.ingredients)
+          .map(FoodAssets.toMarketProductId);
       if (ids.contains(productId)) return true;
-      return FoodAssets.resolveId(recipe.name) == productId;
+      return FoodAssets.toMarketProductId(FoodAssets.resolveId(recipe.name)) ==
+          productId;
     }).toList();
   }
 

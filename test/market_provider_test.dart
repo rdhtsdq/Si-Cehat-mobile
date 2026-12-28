@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:si_cehat_mobile/core/constants/food_assets.dart';
@@ -12,8 +13,15 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  test('every catalog product resolves to a bundled food asset', () {
-    expect(FoodAssets.byId.length, 28);
+  test('every catalog product and bundled food asset resolves to an existing file', () {
+    expect(FoodAssets.byId.length, 246);
+    for (final entry in FoodAssets.byId.entries) {
+      expect(
+        File(entry.value).existsSync(),
+        isTrue,
+        reason: 'Missing bundled asset file for ${entry.key}: ${entry.value}',
+      );
+    }
     for (final product in localMarketCatalog) {
       final resolved = FoodAssets.resolvePath(product.id);
       expect(resolved, isNotNull, reason: 'Missing asset for ${product.id}');
@@ -23,7 +31,21 @@ void main() {
     expect(FoodAssets.resolvePath('Pisang Barangan'), FoodAssets.byId['banana']);
     expect(FoodAssets.resolveId('Sawi Hijau'), 'greens');
     expect(FoodAssets.resolveId('Sawi Putih'), 'cabbage');
-    expect(FoodAssets.resolveId('Ikan Kembung Bakar'), 'fish');
+
+    // Specific newly added Indonesian botanical food icons
+    expect(FoodAssets.resolveId('Ikan Kembung Bakar'), 'ikan_kembung');
+    expect(FoodAssets.resolveId('Ikan Lele Panggang'), 'ikan_lele');
+    expect(FoodAssets.resolveId('Nasi Merah'), 'nasi_merah');
+    expect(FoodAssets.resolveId('Pepaya Segar Potong'), 'pepaya');
+    expect(FoodAssets.resolveId('Alpukat'), 'alpukat');
+    expect(FoodAssets.resolveId('Daging Sapi'), 'daging_sapi');
+    expect(FoodAssets.resolveId('Cumi-cumi'), 'cumi_cumi');
+    expect(FoodAssets.resolveId('Labu Kuning'), 'labu_kuning');
+    expect(FoodAssets.resolveId('Lontong Sayur'), 'lontong');
+    expect(FoodAssets.resolveId('Santan Kelapa'), 'santan');
+    expect(FoodAssets.resolveId('Daun Kelor'), 'daun_kelor');
+    expect(FoodAssets.toMarketProductId('ikan_kembung'), 'fish');
+    expect(FoodAssets.toMarketProductId('nasi_merah'), 'rice');
 
     final ingredientIds = FoodAssets.resolveIdsFromIngredients([
       'Ikan nila/kembung 1 ekor segar',
@@ -31,7 +53,7 @@ void main() {
       'Bawang putih 2 siung',
       'Tomat ceri tambahan',
     ]);
-    expect(ingredientIds, ['fish', 'tomato', 'garlic']);
+    expect(ingredientIds, ['ikan_kembung', 'tomato', 'garlic']);
   });
 
   test('cart operations, filtering, and budget calculation work', () async {

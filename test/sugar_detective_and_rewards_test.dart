@@ -45,28 +45,46 @@ void main() {
     expect(eduProv.solvedSugarIds, contains('s1'));
   });
 
-  testWidgets('ChildRewardsScreen shows missions, badges, and Parent Gate button', (tester) async {
+  testWidgets('ChildRewardsScreen shows rank, missions, badges, Parent Gate, and no overflow at 360x640 1.5x', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await DatabaseHelper.instance.resetDemoData();
     final eduProv = ChildEducationProvider();
     await eduProv.loadForChild('1');
     await eduProv.completeStory(0); // unlocks kutu_buku + 15 XP
 
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+    });
+
     await tester.pumpWidget(
       ProviderScope(
         overrides: [childEducationProvider.overrideWith((ref) => eduProv)],
         child: MaterialApp(
           theme: ChildTheme.themeData,
-          home: const ChildRewardsScreen(),
+          home: const MediaQuery(
+            data: MediaQueryData(
+              size: Size(360, 640),
+              disableAnimations: true,
+              textScaler: TextScaler.linear(1.5),
+            ),
+            child: ChildRewardsScreen(),
+          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('15 Bintang XP'), findsOneWidget);
+    expect(find.text('Penjelajah Pemula'), findsOneWidget);
     expect(find.text('Misi Harian'), findsOneWidget);
     expect(find.text('Koleksi Lencana'), findsOneWidget);
     expect(find.text('Pembaca Hebat'), findsOneWidget);
+    expect(tester.takeException(), isNull);
 
     await tester.scrollUntilVisible(
       find.text('Kembali ke Mode Orang Tua'),
@@ -78,5 +96,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Verifikasi Orang Tua'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

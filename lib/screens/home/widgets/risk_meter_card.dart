@@ -59,7 +59,7 @@ class RiskMeterCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('DIABETES RISK METER', style: AppTypography.overline),
+                Text('CEK RISIKO DIABETES', style: AppTypography.overline),
                 const SizedBox(height: AppSpacing.sm),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,

@@ -104,7 +104,7 @@ class _NutritionDailyCardState extends ConsumerState<NutritionDailyCard> {
                 ),
                 GhostButton(
                   label: 'Lihat',
-                  height: 28,
+                  height: AppSizes.minTouchTarget,
                   onPressed: widget.onDetail,
                 ),
               ],

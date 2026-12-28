@@ -19,15 +19,23 @@ class MainShellScreen extends StatefulWidget {
 
 class _MainShellScreenState extends State<MainShellScreen> {
   late int _currentIndex;
+  late final ValueNotifier<int> _trackerSubTab;
   late final List<Widget> _pages;
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    _trackerSubTab = ValueNotifier<int>(0);
     _pages = [
-      HomeScreen(onNavigateTab: _onTabSelected),
-      const TrackerScreen(showBackButton: false),
+      HomeScreen(
+        onNavigateTab: _onTabSelected,
+        onOpenChildActivityHistory: _openActivityHistory,
+      ),
+      TrackerScreen(
+        showBackButton: false,
+        tabSelectionListenable: _trackerSubTab,
+      ),
       const ChatScreen(),
       const EducationScreen(showBackButton: false),
       const ProfileSelectScreen(),
@@ -37,9 +45,22 @@ class _MainShellScreenState extends State<MainShellScreen> {
     });
   }
 
+  @override
+  void dispose() {
+    _trackerSubTab.dispose();
+    super.dispose();
+  }
+
   void _onTabSelected(int index) {
     setState(() {
       _currentIndex = index;
+    });
+  }
+
+  void _openActivityHistory() {
+    _trackerSubTab.value = 1;
+    setState(() {
+      _currentIndex = 1;
     });
   }
 
@@ -52,8 +73,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
         currentIndex: _currentIndex,
         onTapped: _onTabSelected,
         items: const [
-          AppNavItem(icon: Icons.home_outlined, label: 'Home'),
-          AppNavItem(icon: Icons.show_chart_rounded, label: 'Tracker'),
+          AppNavItem(icon: Icons.home_outlined, label: 'Beranda'),
+          AppNavItem(icon: Icons.show_chart_rounded, label: 'Pantau'),
           AppNavItem(
             icon: Icons.chat_bubble_outline_rounded,
             label: 'Tanya',

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_icon_assets.dart';
@@ -13,8 +14,13 @@ import 'habit_log_screen.dart';
 
 class TrackerScreen extends ConsumerStatefulWidget {
   final bool showBackButton;
+  final ValueListenable<int>? tabSelectionListenable;
 
-  const TrackerScreen({super.key, this.showBackButton = true});
+  const TrackerScreen({
+    super.key,
+    this.showBackButton = true,
+    this.tabSelectionListenable,
+  });
 
   @override
   ConsumerState<TrackerScreen> createState() => _TrackerScreenState();
@@ -26,9 +32,33 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen> {
   @override
   void initState() {
     super.initState();
+    _selectedTab = widget.tabSelectionListenable?.value ?? 0;
+    widget.tabSelectionListenable?.addListener(_onExternalTabChange);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadData();
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant TrackerScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.tabSelectionListenable != widget.tabSelectionListenable) {
+      oldWidget.tabSelectionListenable?.removeListener(_onExternalTabChange);
+      widget.tabSelectionListenable?.addListener(_onExternalTabChange);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.tabSelectionListenable?.removeListener(_onExternalTabChange);
+    super.dispose();
+  }
+
+  void _onExternalTabChange() {
+    final next = widget.tabSelectionListenable?.value;
+    if (next != null && next != _selectedTab && mounted) {
+      setState(() => _selectedTab = next);
+    }
   }
 
   void _loadData() {
@@ -48,12 +78,16 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen> {
       }
     });
 
+    final activeChild = ref.watch(profileProvider.select((p) => p.activeChild));
     final trackerProv = ref.watch(trackerProvider);
     final measurements = trackerProv.measurements;
     final latest = trackerProv.latestMeasurement;
 
     final lastWeight = latest != null ? latest.formattedWeight : '- kg';
     final lastHeight = latest != null ? latest.formattedHeight : '- cm';
+    final headerSubtitle = activeChild != null
+        ? 'Pantau tumbuh kembang & aktivitas ${activeChild.name}'
+        : 'Pantau tumbuh kembang & aktivitas si Kecil';
 
     return Scaffold(
       backgroundColor: AppColors.bg,
@@ -65,13 +99,13 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen> {
             if (widget.showBackButton)
               AppHeader(
                 compact: true,
-                title: 'Tracker',
+                title: 'Pantau Anak',
                 onBack: () => Navigator.of(context).maybePop(),
               )
             else
-              const AppHeader(
-                title: 'Tracker',
-                subtitle: 'Pantau tumbuh kembang anak',
+              AppHeader(
+                title: 'Pantau Anak',
+                subtitle: headerSubtitle,
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
