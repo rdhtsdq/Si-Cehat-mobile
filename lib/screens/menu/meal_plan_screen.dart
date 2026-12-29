@@ -393,7 +393,6 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
             '1 ekor lele panggang dengan sambal tomat segar tanpa minyak jelantah, nasi putih 1 centong, dan sayur asem segar.',
         tips:
             'Memanggang lele menggantikan proses goreng rendam minyak, menurunkan kalori hingga 40%.',
-        relatedRecipeId: 'rec_sayur_asem',
         relatedRecipeTitle: 'Pecel Lele Panggang',
       ),
       _MealItemData(
@@ -550,7 +549,6 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
             'Kuah rawon kluwek kaya rempah dengan irisan daging sapi has dalam, tauge pendek segar, dan 1 centong nasi.',
         tips:
             'Kluwek dan serai memiliki antioksidan tinggi pencegah inflamasi seluler.',
-        relatedRecipeId: 'rec_nasi_tutuk_oncom',
         relatedRecipeTitle: 'Nasi Rawon Daging Tanpa Lemak',
       ),
       _MealItemData(
@@ -566,7 +564,6 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
         description:
             'Semangkuk kacang hijau empuk dengan kuah jahe harum, tanpa santan kental, manis secukupnya madu/gula aren.',
         tips: 'Kaya folat dan zinc penting untuk metabolisme sel anak.',
-        relatedRecipeId: 'rec_wedang_jahe_sereh',
         relatedRecipeTitle: 'Wedang Kacang Hijau Kuah Jahe',
       ),
       _MealItemData(
@@ -911,10 +908,10 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                                     color: AppColors.primarySoft,
                                     alignment: Alignment.center,
                                     child:
-                                        r.imageUrl != null &&
-                                            r.imageUrl!.isNotEmpty
+                                        r.resolvedImageUrl != null &&
+                                            r.resolvedImageUrl!.isNotEmpty
                                         ? Image.network(
-                                            r.imageUrl!,
+                                            r.resolvedImageUrl!,
                                             width: AppSizes.iconTile,
                                             height: AppSizes.iconTile,
                                             fit: BoxFit.cover,
@@ -1969,8 +1966,8 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
   }
 
   Widget _traditionalRecipeCard(RecipeModel recipe) {
-    final hasImage =
-        recipe.imageUrl != null && recipe.imageUrl!.trim().isNotEmpty;
+    final resolvedImg = recipe.resolvedImageUrl;
+    final hasImage = resolvedImg != null && resolvedImg.trim().isNotEmpty;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -1993,7 +1990,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                     color: AppColors.primarySoft,
                     child: hasImage
                         ? Image.network(
-                            recipe.imageUrl!,
+                            resolvedImg,
                             width: 52,
                             height: 52,
                             fit: BoxFit.cover,

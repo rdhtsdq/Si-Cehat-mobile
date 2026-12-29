@@ -44,8 +44,11 @@ void main() {
     expect(FoodAssets.resolveId('Lontong Sayur'), 'lontong');
     expect(FoodAssets.resolveId('Santan Kelapa'), 'santan');
     expect(FoodAssets.resolveId('Daun Kelor'), 'daun_kelor');
-    expect(FoodAssets.toMarketProductId('ikan_kembung'), 'fish');
-    expect(FoodAssets.toMarketProductId('nasi_merah'), 'rice');
+    expect(FoodAssets.toMarketProductId('ikan_kembung'), 'ikan_kembung');
+    expect(FoodAssets.toMarketProductId('ikan_tongkol'), 'fish');
+    expect(FoodAssets.toMarketProductId('nasi_merah'), 'nasi_merah');
+    expect(FoodAssets.toMarketProductId('nasi_kuning'), 'rice');
+    expect(localMarketCatalog.length, greaterThanOrEqualTo(55));
 
     final ingredientIds = FoodAssets.resolveIdsFromIngredients([
       'Ikan nila/kembung 1 ekor segar',
@@ -140,10 +143,21 @@ void main() {
       pepesIkan.ingredients,
     );
     expect(imported.addedCount, greaterThan(0));
-    expect(imported.matchedIds, contains('fish'));
+    expect(imported.matchedIds, contains('ikan_kembung'));
+    expect(imported.matchedIds, contains('kemangi'));
 
-    // Stock pantry with fish and tomato, verify recipe recommendation ranks Pepes Ikan.
-    await provider.addToPantry('fish');
+    // Recipe-based Etalase filter narrows catalog to recipe ingredients.
+    provider.filterByRecipe(pepesIkan);
+    expect(provider.selectedRecipeFilter?.id, 'rec_pepes_ikan');
+    expect(
+      provider.filteredProducts.any((p) => p.id == 'ikan_kembung'),
+      isTrue,
+    );
+    provider.clearRecipeFilter();
+    expect(provider.selectedRecipeFilter, isNull);
+
+    // Stock pantry with ikan_kembung and tomato, verify recipe recommendation ranks Pepes Ikan.
+    await provider.addToPantry('ikan_kembung');
     await provider.addToPantry('tomato');
     await provider.addToPantry('onion');
 

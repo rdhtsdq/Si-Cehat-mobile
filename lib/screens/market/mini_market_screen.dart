@@ -13,6 +13,7 @@ import '../../data/models/market_model.dart';
 import '../../data/models/nutrition_model.dart';
 import '../../data/models/recipe_model.dart';
 import '../../providers/app_providers.dart';
+import '../menu/menu_catalog_screen.dart';
 import '../menu/menu_detail_screen.dart';
 
 String _formatRupiah(int amount) {
@@ -32,6 +33,7 @@ class MiniMarketScreen extends ConsumerStatefulWidget {
 class _MiniMarketScreenState extends ConsumerState<MiniMarketScreen> {
   final TextEditingController _searchController = TextEditingController();
   late int _activeTab; // 0: Etalase, 1: Dapur Saya
+  bool _simulatorPopupChecked = false;
   ScaffoldMessengerState? _messenger;
 
   @override
@@ -39,13 +41,143 @@ class _MiniMarketScreenState extends ConsumerState<MiniMarketScreen> {
     super.initState();
     _activeTab = widget.initialTab.clamp(0, 1);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final market = ref.read(marketProvider);
-      _searchController.text = market.searchQuery;
-      if (!market.isLoaded) {
-        market.load();
-      }
+      _initializeMarketAndRecipes();
     });
+  }
+
+  Future<void> _initializeMarketAndRecipes() async {
+    if (!mounted) return;
+    final market = ref.read(marketProvider);
+    _searchController.text = market.searchQuery;
+    if (!market.isLoaded) {
+      await market.load();
+    }
+    if (!mounted) return;
+
+    final edu = ref.read(educationProvider);
+    if (!edu.isOnlineSynced && !edu.isLoading) {
+      edu.fetchRecipes();
+    }
+
+    if (!_simulatorPopupChecked && !market.isSimulatorNoticeDismissed) {
+      _simulatorPopupChecked = true;
+      await _showSimulatorNoticeDialog(context, allowDontShowAgain: true);
+    }
+  }
+
+  Future<void> _showSimulatorNoticeDialog(
+    BuildContext context, {
+    required bool allowDontShowAgain,
+  }) async {
+    final market = ref.read(marketProvider);
+    var dontShowAgain = market.isSimulatorNoticeDismissed;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+          ),
+          titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+          contentPadding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+          actionsPadding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+          title: Row(
+            children: [
+              const IconChip(
+                icon: Icons.storefront_rounded,
+                size: 42,
+                circle: true,
+                background: AppColors.primarySoft,
+                foreground: AppColors.primary,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Info Simulator Belanja',
+                      style: AppTypography.h2.copyWith(fontSize: 16),
+                    ),
+                    Text(
+                      'Mini Market Si Cehat',
+                      style: AppTypography.caption,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Halaman Mini Market ini adalah fitur simulator untuk membantu Bunda merencanakan belanja bahan sehat keluarga.',
+                  style: AppTypography.body.copyWith(height: 1.45),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                const _SimulatorBullet(
+                  icon: Icons.payments_outlined,
+                  text:
+                      'Bukan transaksi sungguhan — tidak ada pembayaran uang asli maupun pengiriman barang.',
+                ),
+                const SizedBox(height: 6),
+                const _SimulatorBullet(
+                  icon: Icons.calculate_outlined,
+                  text:
+                      'Harga produk bersifat perkiraan untuk simulasi anggaran belanja harian.',
+                ),
+                const SizedBox(height: 6),
+                const _SimulatorBullet(
+                  icon: Icons.restaurant_menu_rounded,
+                  text:
+                      'Katalog bahan terhubung dengan Resep Sehat & Dapur Saya untuk ide masak keluarga.',
+                ),
+                if (allowDontShowAgain) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  CheckboxListTile(
+                    value: dontShowAgain,
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    dense: true,
+                    activeColor: AppColors.primary,
+                    title: Text(
+                      'Jangan tampilkan lagi',
+                      style: AppTypography.caption.copyWith(
+                        color: AppColors.text,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    onChanged: (val) =>
+                        setDialogState(() => dontShowAgain = val ?? false),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            SizedBox(
+              width: double.infinity,
+              child: AppPillButton(
+                label: 'Mengerti, Mulai Simulasi',
+                onPressed: () async {
+                  if (allowDontShowAgain && dontShowAgain) {
+                    await market.setSimulatorNoticeDismissed(true);
+                  }
+                  if (dialogContext.mounted) {
+                    Navigator.of(dialogContext).pop();
+                  }
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -82,6 +214,14 @@ class _MiniMarketScreenState extends ConsumerState<MiniMarketScreen> {
               Navigator.of(context).pop();
             },
             actions: [
+              HeaderIconButton(
+                icon: Icons.info_outline_rounded,
+                tooltip: 'Info Simulator',
+                onPressed: () => _showSimulatorNoticeDialog(
+                  context,
+                  allowDontShowAgain: false,
+                ),
+              ),
               HeaderIconButton(
                 icon: Icons.receipt_long_outlined,
                 tooltip: 'Riwayat Belanja',
@@ -144,17 +284,31 @@ class _MiniMarketScreenState extends ConsumerState<MiniMarketScreen> {
           const SizedBox(height: AppSpacing.sm),
           _buildBudgetCard(context, market),
           const SizedBox(height: AppSpacing.md),
+          if (recipes.isNotEmpty) ...[
+            _buildRecipeBridgeSection(context, market, recipes),
+            const SizedBox(height: AppSpacing.md),
+          ],
           _buildBundleSection(context, market),
           const SizedBox(height: AppSpacing.md),
           _buildSearchBar(market),
           const SizedBox(height: AppSpacing.sm),
           _buildCategoryChips(market),
+          if (market.selectedRecipeFilter != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            _buildActiveRecipeFilterBanner(
+              context,
+              market,
+              market.selectedRecipeFilter!,
+            ),
+          ],
           const SizedBox(height: AppSpacing.md),
           Row(
             children: [
               Expanded(
                 child: Text(
-                  'Etalase Bahan Sehat',
+                  market.selectedRecipeFilter != null
+                      ? 'Bahan untuk ${market.selectedRecipeFilter!.name}'
+                      : 'Etalase Bahan Sehat',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.h2.copyWith(fontSize: 16),
@@ -171,12 +325,13 @@ class _MiniMarketScreenState extends ConsumerState<MiniMarketScreen> {
               child: EmptyState(
                 icon: Icons.search_off_rounded,
                 title: 'Produk tidak ditemukan',
-                message: 'Coba kata kunci lain atau pilih kategori Semua.',
+                message: 'Coba kata kunci lain atau reset filter bahan.',
                 actionLabel: 'Reset Filter',
                 onAction: () {
                   _searchController.clear();
                   market.setSearchQuery('');
                   market.setCategory('Semua');
+                  market.clearRecipeFilter();
                 },
               ),
             )
@@ -385,28 +540,188 @@ class _MiniMarketScreenState extends ConsumerState<MiniMarketScreen> {
   }
 
   Widget _buildSimulationBanner() {
+    return Material(
+      color: AppColors.primarySoft,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        onTap: () => _showSimulatorNoticeDialog(
+          context,
+          allowDontShowAgain: false,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: AppSpacing.xs + 2,
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.info_outline_rounded,
+                size: 18,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Text(
+                  'Mode Simulator Belanja — bukan transaksi uang asli. Ketuk untuk info lengkap.',
+                  style: AppTypography.caption.copyWith(
+                    color: AppColors.text,
+                    height: 1.35,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: AppColors.primary,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRecipeBridgeSection(
+    BuildContext context,
+    MarketProvider market,
+    List<RecipeModel> recipes,
+  ) {
+    final activeRecipeId = market.selectedRecipeFilter?.id;
+    final linkedRecipes = recipes
+        .where((r) => market.productIdsForRecipe(r).isNotEmpty)
+        .take(8)
+        .toList();
+    if (linkedRecipes.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Belanja dari Resep Sehat',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.h2.copyWith(fontSize: 16),
+                  ),
+                  Text(
+                    'Filter etalase atau masukkan semua bahan resep sekaligus',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.caption,
+                  ),
+                ],
+              ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const MenuCatalogScreen()),
+              ),
+              child: const Text('Lihat Resep'),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final recipe in linkedRecipes) ...[
+                _RecipeCatalogCard(
+                  recipe: recipe,
+                  matchedCount: market.productIdsForRecipe(recipe).length,
+                  selected: activeRecipeId == recipe.id,
+                  onOpenRecipe: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => MenuDetailScreen(recipe: recipe),
+                    ),
+                  ),
+                  onToggleFilter: () => market.filterByRecipe(recipe),
+                  onAddAllIngredients: () async {
+                    final res = await market.addRecipeIngredientsToCart(
+                      recipe.ingredients,
+                    );
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            res.addedCount > 0
+                                ? '${res.addedCount} bahan "${recipe.name}" ditambahkan ke keranjang.'
+                                : 'Bahan resep belum tersedia di etalase.',
+                          ),
+                          backgroundColor: AppColors.primary,
+                        ),
+                      );
+                  },
+                ),
+                const SizedBox(width: AppSpacing.xs),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActiveRecipeFilterBanner(
+    BuildContext context,
+    MarketProvider market,
+    RecipeModel recipe,
+  ) {
     return MintSection(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.sm,
-        vertical: AppSpacing.xs + 2,
+        vertical: AppSpacing.xs,
       ),
       radius: AppRadius.lg,
       child: Row(
         children: [
           const Icon(
-            Icons.info_outline_rounded,
+            Icons.restaurant_menu_rounded,
             size: 18,
             color: AppColors.primary,
           ),
           const SizedBox(width: AppSpacing.xs),
           Expanded(
             child: Text(
-              'Simulasi perencanaan belanja keluarga. Harga bersifat perkiraan dan hasil simpan otomatis masuk ke Dapur Saya.',
+              'Filter Resep: ${recipe.name}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: AppTypography.caption.copyWith(
                 color: AppColors.text,
-                height: 1.35,
+                fontWeight: FontWeight.w700,
               ),
             ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => MenuDetailScreen(recipe: recipe),
+              ),
+            ),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              minimumSize: const Size(0, 36),
+            ),
+            child: const Text('Resep'),
+          ),
+          TextButton(
+            onPressed: market.clearRecipeFilter,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              minimumSize: const Size(0, 36),
+              foregroundColor: AppColors.dangerText,
+            ),
+            child: const Text('Reset'),
           ),
         ],
       ),
@@ -711,22 +1026,32 @@ class _MiniMarketScreenState extends ConsumerState<MiniMarketScreen> {
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,
           children: [
-            for (final product in products)
-              SizedBox(
-                width: tileWidth,
-                child: _ProductCard(
-                  product: product,
-                  quantity: market.quantityOf(product.id),
-                  pantryQuantity: market.pantryQuantityOf(product.id),
-                  onTap: () => _openProductDetailSheet(
-                    context,
-                    product,
-                    market.recipesUsingProduct(product.id, recipes),
-                  ),
-                  onAdd: () => market.addToCart(product.id),
-                  onDecrement: () => market.decrementFromCart(product.id),
-                ),
+            for (final product in products) ...[
+              Builder(
+                builder: (context) {
+                  final related = market.recipesUsingProduct(
+                    product.id,
+                    recipes,
+                  );
+                  return SizedBox(
+                    width: tileWidth,
+                    child: _ProductCard(
+                      product: product,
+                      quantity: market.quantityOf(product.id),
+                      pantryQuantity: market.pantryQuantityOf(product.id),
+                      recipeCount: related.length,
+                      onTap: () => _openProductDetailSheet(
+                        context,
+                        product,
+                        related,
+                      ),
+                      onAdd: () => market.addToCart(product.id),
+                      onDecrement: () => market.decrementFromCart(product.id),
+                    ),
+                  );
+                },
               ),
+            ],
           ],
         );
       },
@@ -975,6 +1300,7 @@ class _ProductCard extends StatelessWidget {
   final MarketProduct product;
   final int quantity;
   final int pantryQuantity;
+  final int recipeCount;
   final VoidCallback onTap;
   final VoidCallback onAdd;
   final VoidCallback onDecrement;
@@ -983,6 +1309,7 @@ class _ProductCard extends StatelessWidget {
     required this.product,
     required this.quantity,
     required this.pantryQuantity,
+    this.recipeCount = 0,
     required this.onTap,
     required this.onAdd,
     required this.onDecrement,
@@ -1070,6 +1397,39 @@ class _ProductCard extends StatelessWidget {
               height: 1.3,
             ),
           ),
+          if (recipeCount > 0) ...[
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(
+                color: AppColors.chipPeachBg,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.restaurant_menu_rounded,
+                    size: 11,
+                    color: AppColors.chipPeachFg,
+                  ),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      'Cocok $recipeCount resep',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.micro.copyWith(
+                        color: AppColors.chipPeachFg,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: AppSpacing.xs),
           Text(
             _formatRupiah(product.price),
@@ -1335,10 +1695,18 @@ class _ProductDetailSheet extends ConsumerWidget {
     required this.onOpenRecipe,
   });
 
-  FoodItem? _findNutritionMatch() {
-    for (final food in localFoodCatalog) {
+  FoodItem? _findNutritionMatch(List<FoodItem> dynamicFoods) {
+    final sources = dynamicFoods.isNotEmpty ? dynamicFoods : localFoodCatalog;
+    for (final food in sources) {
       if (FoodAssets.resolveId(food.name) == product.id) {
         return food;
+      }
+    }
+    if (dynamicFoods.isNotEmpty) {
+      for (final food in localFoodCatalog) {
+        if (FoodAssets.resolveId(food.name) == product.id) {
+          return food;
+        }
       }
     }
     return null;
@@ -1347,9 +1715,10 @@ class _ProductDetailSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final market = ref.watch(marketProvider);
+    final dynamicFoods = ref.watch(nutritionProvider.select((n) => n.foods));
     final qty = market.quantityOf(product.id);
     final pantryQty = market.pantryQuantityOf(product.id);
-    final nutritionMatch = _findNutritionMatch();
+    final nutritionMatch = _findNutritionMatch(dynamicFoods);
 
     return SafeArea(
       top: false,
@@ -1483,14 +1852,31 @@ class _ProductDetailSheet extends ConsumerWidget {
             ],
             if (relatedRecipes.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.md),
-              Text(
-                'Cocok untuk Resep',
-                style: AppTypography.title.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Cocok untuk Resep Sehat (${relatedRecipes.length})',
+                      style: AppTypography.title.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const MenuCatalogScreen(),
+                        ),
+                      );
+                    },
+                    child: const Text('Semua Resep'),
+                  ),
+                ],
               ),
               const SizedBox(height: AppSpacing.xs),
-              for (final recipe in relatedRecipes.take(3)) ...[
+              for (final recipe in relatedRecipes.take(5)) ...[
                 AppCard(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.sm,
@@ -2117,6 +2503,181 @@ class _HistorySheet extends ConsumerWidget {
                 ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SimulatorBullet extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _SimulatorBullet({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(icon, size: 16, color: AppColors.primary),
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Expanded(
+          child: Text(
+            text,
+            style: AppTypography.caption.copyWith(
+              color: AppColors.text,
+              height: 1.4,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RecipeCatalogCard extends StatelessWidget {
+  final RecipeModel recipe;
+  final int matchedCount;
+  final bool selected;
+  final VoidCallback onOpenRecipe;
+  final VoidCallback onToggleFilter;
+  final VoidCallback onAddAllIngredients;
+
+  const _RecipeCatalogCard({
+    required this.recipe,
+    required this.matchedCount,
+    required this.selected,
+    required this.onOpenRecipe,
+    required this.onToggleFilter,
+    required this.onAddAllIngredients,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final imageUrl = recipe.resolvedImageUrl?.trim();
+    return SizedBox(
+      width: 236,
+      child: AppCard(
+        padding: const EdgeInsets.all(AppSpacing.sm),
+        borderColor: selected ? AppColors.primary : AppColors.border,
+        color: selected ? AppColors.primarySoft : AppColors.surface,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            InkWell(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              onTap: onOpenRecipe,
+              child: Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      color: selected ? AppColors.surface : AppColors.primarySoft,
+                      alignment: Alignment.center,
+                      child: (imageUrl != null && imageUrl.isNotEmpty)
+                          ? Image.network(
+                              imageUrl,
+                              width: 48,
+                              height: 48,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => FoodAssetImage(
+                                foodIdOrName: recipe.name,
+                                size: 36,
+                                fallbackEmoji: recipe.iconEmoji,
+                              ),
+                            )
+                          : FoodAssetImage(
+                              foodIdOrName: recipe.name,
+                              size: 36,
+                              fallbackEmoji: recipe.iconEmoji,
+                            ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          recipe.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.title.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '$matchedCount bahan di etalase',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.caption.copyWith(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: onToggleFilter,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 38),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      backgroundColor: selected
+                          ? AppColors.primary
+                          : AppColors.surface,
+                      foregroundColor: selected
+                          ? AppColors.onPrimary
+                          : AppColors.primary,
+                      side: const BorderSide(color: AppColors.primary),
+                    ),
+                    child: Text(
+                      selected ? 'Aktif ✓' : 'Filter Bahan',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: onAddAllIngredients,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 38),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                    child: const Text(
+                      '+ Bahan',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

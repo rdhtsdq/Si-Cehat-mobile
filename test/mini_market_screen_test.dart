@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:si_cehat_mobile/core/theme/app_theme.dart';
+import 'package:si_cehat_mobile/providers/app_providers.dart';
 import 'package:si_cehat_mobile/screens/market/mini_market_screen.dart';
 
 void main() {
@@ -12,9 +13,55 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('MiniMarketScreen renders cleanly at 360dp with 1.3 text scale', (
+  testWidgets(
+    'MiniMarketScreen shows simulator popup on first visit and persists Jangan tampilkan lagi',
+    (tester) async {
+      final eduProv = EducationProvider(autoLoad: false);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [educationProvider.overrideWith((ref) => eduProv)],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const MiniMarketScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Simulator notice popup appears automatically on first visit.
+      expect(find.text('Info Simulator Belanja'), findsOneWidget);
+      expect(find.text('Jangan tampilkan lagi'), findsOneWidget);
+
+      await tester.tap(find.text('Jangan tampilkan lagi'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mengerti, Mulai Simulasi'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Info Simulator Belanja'), findsNothing);
+
+      // Reopen via header Info Simulator button anytime.
+      await tester.tap(find.byTooltip('Info Simulator'));
+      await tester.pumpAndSettle();
+      expect(find.text('Info Simulator Belanja'), findsOneWidget);
+      await tester.tap(find.text('Mengerti, Mulai Simulasi'));
+      await tester.pumpAndSettle();
+
+      // New provider instance reads persisted dismissal.
+      final reloaded = MarketProvider();
+      await reloaded.load();
+      expect(reloaded.isSimulatorNoticeDismissed, isTrue);
+    },
+  );
+
+  testWidgets('MiniMarketScreen renders cleanly at 360dp with 1.3 text scale and recipe catalog link', (
     tester,
   ) async {
+    SharedPreferences.setMockInitialValues({
+      'mini_market_simulator_notice_dismissed': true,
+    });
+    final eduProv = EducationProvider(autoLoad: false);
+
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() {
@@ -24,6 +71,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [educationProvider.overrideWith((ref) => eduProv)],
         child: MaterialApp(
           theme: AppTheme.lightTheme,
           home: MediaQuery(
@@ -37,8 +85,22 @@ void main() {
 
     expect(find.text('Mini Market'), findsOneWidget);
     expect(find.text('Anggaran Aktif'), findsOneWidget);
+    expect(find.text('Belanja dari Resep Sehat'), findsOneWidget);
     expect(find.text('Paket Belanja Cepat'), findsOneWidget);
     expect(find.text('Wortel'), findsOneWidget);
+
+    // Filter Etalase by first linked recipe (Sayur Asem).
+    await tester.ensureVisible(find.text('Filter Bahan').first);
+    await tester.tap(find.text('Filter Bahan').first);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Filter Resep:'), findsOneWidget);
+    expect(find.text('Labu Siam'), findsOneWidget);
+
+    // Clear recipe filter.
+    await tester.ensureVisible(find.text('Reset'));
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
 
     // Switch to Dapur Saya tab and verify no overflow.
     await tester.tap(find.text('Dapur Saya'));
@@ -50,8 +112,13 @@ void main() {
   });
 
   testWidgets(
-    'MiniMarketScreen supports add to cart, checkout into Dapur Saya, and reorder',
+    'MiniMarketScreen supports add to cart, 1-tap recipe add, checkout into Dapur Saya, and reorder',
     (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'mini_market_simulator_notice_dismissed': true,
+      });
+      final eduProv = EducationProvider(autoLoad: false);
+
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -61,6 +128,7 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
+          overrides: [educationProvider.overrideWith((ref) => eduProv)],
           child: MaterialApp(
             theme: AppTheme.lightTheme,
             home: const MiniMarketScreen(),

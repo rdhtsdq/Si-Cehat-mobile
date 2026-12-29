@@ -57,7 +57,7 @@ class _MenuCatalogScreenState extends ConsumerState<MenuCatalogScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          'Menu Tradisional Sehat',
+          'Resep Sehat',
           style: AppTypography.headingScreen.copyWith(fontSize: 20),
         ),
         actions: [
@@ -286,7 +286,8 @@ class _MenuCatalogScreenState extends ConsumerState<MenuCatalogScreen> {
   }
 
   Widget _buildMenuHorizontalCard(BuildContext context, RecipeModel item) {
-    final hasImage = item.imageUrl != null && item.imageUrl!.trim().isNotEmpty;
+    final resolvedImg = item.resolvedImageUrl;
+    final hasImage = resolvedImg != null && resolvedImg.trim().isNotEmpty;
 
     return Material(
       color: Colors.white,
@@ -318,7 +319,7 @@ class _MenuCatalogScreenState extends ConsumerState<MenuCatalogScreen> {
                   alignment: Alignment.center,
                   child: hasImage
                       ? Image.network(
-                          item.imageUrl!,
+                          resolvedImg,
                           width: 80,
                           height: 80,
                           fit: BoxFit.cover,

@@ -75,7 +75,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify header and reminders
-      expect(find.text('Reminder'), findsOneWidget);
+      expect(find.text('Pengingat'), findsOneWidget);
       expect(find.text('Sarapan Pagi'), findsOneWidget);
       expect(find.text('Minum air putih'), findsOneWidget);
 

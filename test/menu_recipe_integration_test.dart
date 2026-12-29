@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:si_cehat_mobile/core/api/api_client.dart';
+import 'package:si_cehat_mobile/core/api/api_constants.dart';
 import 'package:si_cehat_mobile/core/theme/app_theme.dart';
 import 'package:si_cehat_mobile/data/models/recipe_model.dart';
 import 'package:si_cehat_mobile/providers/app_providers.dart';
@@ -99,6 +100,28 @@ void main() {
     expect(parsed.category, 'camilan');
   });
 
+  test('RecipeModel.resolvedImageUrl resolves relative server media paths for production', () {
+    final relativeRecipe = RecipeModel.fromJson({
+      'id': 'r-rel',
+      'title': 'Sayur Asem',
+      'category': 'makanan',
+      'imageUrl': '/api/media/education/thumbnails/sayur-asem.png',
+    });
+    final expectedOrigin = ApiConstants.baseUrl.replaceFirst(RegExp(r'/+$'), '');
+    expect(
+      relativeRecipe.resolvedImageUrl,
+      '$expectedOrigin/api/media/education/thumbnails/sayur-asem.png',
+    );
+
+    final absoluteRecipe = RecipeModel.fromJson({
+      'id': 'r-abs',
+      'title': 'Pepes Ikan',
+      'category': 'makanan',
+      'imageUrl': 'https://cdn.example.com/pepes.jpg',
+    });
+    expect(absoluteRecipe.resolvedImageUrl, 'https://cdn.example.com/pepes.jpg');
+  });
+
   test('EducationProvider syncs CMS recipes, matches Camilan, and never wipes catalog on 0-result search', () async {
     final fakeApi = _FakeRecipesApiClient(_sampleCmsRecipesPayload());
     final provider = EducationProvider(apiClient: fakeApi, autoLoad: false);
@@ -148,7 +171,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Resep Sehat connection header & CMS items are shown
-    expect(find.text('Menu Tradisional Sehat'), findsOneWidget);
+    expect(find.text('Resep Sehat'), findsOneWidget);
     expect(find.textContaining('Resep Sehat'), findsWidgets);
     expect(find.text('Papeda Ikan Kuah Kuning'), findsOneWidget);
     expect(find.text('Klepon Modifikasi Rendah Gula'), findsOneWidget);

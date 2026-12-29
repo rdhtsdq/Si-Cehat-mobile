@@ -752,6 +752,12 @@ class FoodAssets {
     'chili', 'corn', 'cucumber', 'egg', 'fish', 'garlic', 'greens', 'milk',
     'mushroom', 'noodlepack', 'oil', 'onion', 'pack', 'potato', 'rice',
     'shrimp', 'spinach', 'strawberry', 'tempe', 'tofu', 'tomato',
+    // Expanded Resep Sehat catalog products
+    'labu_siam', 'kacang_panjang', 'buncis', 'labu_kuning', 'daun_kelor',
+    'daun_melinjo', 'kemangi', 'terong_ungu', 'pepaya', 'alpukat', 'jeruk',
+    'semangka', 'ikan_kembung', 'ikan_lele', 'ikan_nila', 'daging_sapi',
+    'oncom', 'telur_puyuh', 'nasi_merah', 'ubi_ungu', 'oat', 'jahe', 'kunyit',
+    'serai', 'kencur', 'asam_jawa', 'kayu_manis', 'santan', 'madu',
   };
 
   /// Returns a canonical food asset ID for an ID or free-text food/recipe name.

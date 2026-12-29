@@ -53,7 +53,7 @@ class _ReminderScreenState extends ConsumerState<ReminderScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          'Reminder',
+          'Pengingat',
           style: AppTypography.headingScreen.copyWith(fontSize: 20),
         ),
       ),
@@ -135,7 +135,7 @@ class _ReminderScreenState extends ConsumerState<ReminderScreen> {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            'Tambah Reminder',
+                            'Tambah Pengingat',
                             style: AppTypography.buttonText.copyWith(
                               color: AppColors.primaryGreen,
                               fontSize: 15,

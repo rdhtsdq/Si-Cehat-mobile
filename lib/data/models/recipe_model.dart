@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../../core/utils/video_source_resolver.dart';
 
 class RecipeModel {
   final String id;
@@ -17,6 +18,8 @@ class RecipeModel {
   final String note;
   final String iconEmoji;
   final String? imageUrl;
+
+  String? get resolvedImageUrl => VideoSourceResolver.resolveMediaUrl(imageUrl);
 
   RecipeModel({
     required this.id,

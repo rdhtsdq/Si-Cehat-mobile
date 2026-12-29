@@ -13,6 +13,8 @@ class MarketProvider extends ChangeNotifier {
   static const String _cartKey = 'mini_market_cart';
   static const String _historyKey = 'mini_market_history';
   static const String _pantryKey = 'mini_market_pantry';
+  static const String _simulatorNoticeDismissedKey =
+      'mini_market_simulator_notice_dismissed';
 
   static const int defaultBudget = 150000;
   static const int minBudget = 10000;
@@ -24,6 +26,9 @@ class MarketProvider extends ChangeNotifier {
   final List<MarketOrder> _history = [];
   String _selectedCategory = 'Semua';
   String _searchQuery = '';
+  RecipeModel? _selectedRecipeFilter;
+  Set<String> _selectedRecipeProductIds = {};
+  bool _simulatorNoticeDismissed = false;
   bool _isLoaded = false;
 
   int get budgetLimit => _budgetLimit;
@@ -32,6 +37,8 @@ class MarketProvider extends ChangeNotifier {
   List<MarketOrder> get history => List.unmodifiable(_history);
   String get selectedCategory => _selectedCategory;
   String get searchQuery => _searchQuery;
+  RecipeModel? get selectedRecipeFilter => _selectedRecipeFilter;
+  bool get isSimulatorNoticeDismissed => _simulatorNoticeDismissed;
   bool get isLoaded => _isLoaded;
 
   List<MarketProduct> get allProducts => localMarketCatalog;
@@ -49,6 +56,9 @@ class MarketProvider extends ChangeNotifier {
   List<MarketProduct> get filteredProducts {
     final query = _searchQuery.trim().toLowerCase();
     return localMarketCatalog.where((product) {
+      final matchesRecipe =
+          _selectedRecipeFilter == null ||
+          _selectedRecipeProductIds.contains(product.id);
       final matchesCategory =
           _selectedCategory == 'Semua' || product.category == _selectedCategory;
       final matchesQuery =
@@ -56,8 +66,51 @@ class MarketProvider extends ChangeNotifier {
           product.name.toLowerCase().contains(query) ||
           product.shelfSpot.toLowerCase().contains(query) ||
           product.category.toLowerCase().contains(query);
-      return matchesCategory && matchesQuery;
+      return matchesRecipe && matchesCategory && matchesQuery;
     }).toList();
+  }
+
+  /// Resolves all Mini Market catalog product IDs used by [recipe].
+  List<String> productIdsForRecipe(RecipeModel recipe) {
+    final result = <String>[];
+    final seen = <String>{};
+    for (final id in FoodAssets.resolveIdsFromIngredients(recipe.ingredients)) {
+      final marketId = FoodAssets.toMarketProductId(id);
+      if (marketId != null &&
+          localMarketCatalogById.containsKey(marketId) &&
+          seen.add(marketId)) {
+        result.add(marketId);
+      }
+    }
+    if (result.isEmpty) {
+      final fallbackId = FoodAssets.toMarketProductId(
+        FoodAssets.resolveId(recipe.name),
+      );
+      if (fallbackId != null && localMarketCatalogById.containsKey(fallbackId)) {
+        result.add(fallbackId);
+      }
+    }
+    return result;
+  }
+
+  void filterByRecipe(RecipeModel? recipe) {
+    if (recipe == null || _selectedRecipeFilter?.id == recipe.id) {
+      clearRecipeFilter();
+      return;
+    }
+    _selectedRecipeFilter = recipe;
+    _selectedRecipeProductIds = productIdsForRecipe(recipe).toSet();
+    _selectedCategory = 'Semua';
+    notifyListeners();
+  }
+
+  void clearRecipeFilter() {
+    if (_selectedRecipeFilter == null && _selectedRecipeProductIds.isEmpty) {
+      return;
+    }
+    _selectedRecipeFilter = null;
+    _selectedRecipeProductIds = {};
+    notifyListeners();
   }
 
   List<MarketCartEntry> get cartEntries {
@@ -120,6 +173,9 @@ class MarketProvider extends ChangeNotifier {
         _budgetLimit = savedBudget.clamp(minBudget, maxBudget);
       }
 
+      _simulatorNoticeDismissed =
+          prefs.getBool(_simulatorNoticeDismissedKey) ?? false;
+
       _cart.clear();
       _decodeQuantityMap(prefs.getString(_cartKey), _cart);
 
@@ -177,6 +233,18 @@ class MarketProvider extends ChangeNotifier {
     _budgetLimit = limit.clamp(minBudget, maxBudget);
     notifyListeners();
     await _persistBudget();
+  }
+
+  Future<void> setSimulatorNoticeDismissed(bool dismissed) async {
+    if (_simulatorNoticeDismissed == dismissed) return;
+    _simulatorNoticeDismissed = dismissed;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_simulatorNoticeDismissedKey, dismissed);
+    } catch (e) {
+      debugPrint('[MarketProvider] persist simulator notice failed: $e');
+    }
   }
 
   Future<void> addToCart(String productId, {int qty = 1}) async {

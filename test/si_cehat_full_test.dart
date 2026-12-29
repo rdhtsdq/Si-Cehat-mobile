@@ -75,7 +75,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
 
-    expect(find.text('Menu Tradisional Sehat'), findsOneWidget);
+    expect(find.text('Resep Sehat'), findsOneWidget);
     expect(find.text('Semua'), findsOneWidget);
     expect(find.text('Sayur Asem'), findsOneWidget);
     expect(find.text('Pepes Ikan'), findsOneWidget);
@@ -86,8 +86,8 @@ void main() {
     await tester.pumpWidget(createTestApp(const ReminderScreen()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Reminder'), findsOneWidget);
-    expect(find.text('Tambah Reminder'), findsOneWidget);
+    expect(find.text('Pengingat'), findsOneWidget);
+    expect(find.text('Tambah Pengingat'), findsOneWidget);
     expect(find.text('Sarapan Pagi'), findsOneWidget);
     expect(find.text('Minum air putih'), findsOneWidget);
   });

@@ -235,8 +235,8 @@ class _MenuDetailScreenState extends ConsumerState<MenuDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final hasImage =
-        _recipe.imageUrl != null && _recipe.imageUrl!.trim().isNotEmpty;
+    final resolvedImg = _recipe.resolvedImageUrl;
+    final hasImage = resolvedImg != null && resolvedImg.trim().isNotEmpty;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -297,7 +297,7 @@ class _MenuDetailScreenState extends ConsumerState<MenuDetailScreen> {
                             fit: StackFit.expand,
                             children: [
                               Image.network(
-                                _recipe.imageUrl!,
+                                resolvedImg,
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, _, _) =>
                                     _buildFallbackHeroContent(),
